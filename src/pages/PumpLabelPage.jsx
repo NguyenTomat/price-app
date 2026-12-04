@@ -26,6 +26,7 @@ const formatKwHp = (rawPower) => {
 
 const TEMPLATES = [
   { id: 'classic', name: 'Chuẩn UPTI Oval', desc: 'Khung Oval viền đôi giống mẫu chuẩn' },
+  { id: 'showcase', name: 'Canva Pro Hiện Đại', desc: 'Thanh nhấn màu + bảng nổi cao cấp' },
   { id: 'industrial', name: 'Kỹ Thuật Hiện Đại', desc: 'Thanh tiêu đề nổi + viền đậm' },
   { id: 'metal', name: 'Mác Kim Loại', desc: 'Khung 4 đinh tán chuẩn mác máy' },
   { id: 'minimal', name: 'Đen Trắng Laser', desc: 'Siêu nét, tiết kiệm mực in' }
@@ -71,168 +72,543 @@ const PUMP_IMAGE_PRESETS = [
 const CERT_BADGES = ['QC PASSED', '100% DÂY ĐỒNG', 'ISO 9001', 'CE', 'IP68', 'IP55', 'BH 12 THÁNG']
 const RIBBON_PRESETS = ['', 'HÀNG SẴN KHO', 'HÀNG DỰ ÁN', '3 PHA 380V', '1 PHA 220V', 'BẢO HÀNH 12T']
 
-const SVG_HEX_PATTERN =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='49' viewBox='0 0 28 49'%3E%3Cg fill-rule='evenodd'%3E%3Cg fill='%233b82f6' fill-opacity='0.08'%3E%3Cpath d='M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.9v12.7l10.99 6.34 11-6.35V17.9l-11-6.34L3 17.9zM0 15l12.98-7.5V0h-2v6.35L0 12.69v2.3zm0 18.5L12.98 41v8h-2v-6.85L0 35.81v-2.3zM15 0v7.5L27.99 15H28v-2.31h-.01L17 6.35V0h-2zm0 49v-8l12.99-7.5H28v2.31h-.01L17 42.15V49h-2z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"
-
-const SVG_WAVE_BLUE =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 500' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23eff6ff'/%3E%3Cstop offset='100%25' stop-color='%23ffffff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='800' height='500' fill='url(%23g1)'/%3E%3Cpath d='M0,390 C220,330 420,460 800,360 L800,500 L0,500 Z' fill='%232563eb' fill-opacity='0.14'/%3E%3Cpath d='M0,430 C260,380 510,480 800,405 L800,500 L0,500 Z' fill='%231d4ed8' fill-opacity='0.22'/%3E%3Cpath d='M0,0 L800,0 L800,55 C520,105 260,15 0,70 Z' fill='%233b82f6' fill-opacity='0.12'/%3E%3C/svg%3E"
+const BG_CATEGORIES = [
+  { id: 'all', label: 'Tất cả' },
+  { id: 'clean', label: 'Sạch & Studio' },
+  { id: 'metal', label: 'Kim loại' },
+  { id: 'fluid', label: 'Sóng thủy lực' },
+  { id: 'tech', label: 'Hình học Tech' },
+  { id: 'frame', label: 'Viền góc Pro' },
+  { id: 'dark', label: 'Tối VIP' }
+]
 
 const CARD_BG_PRESETS = [
-  // Clean & Minimal
-  { id: 'white', label: 'Trắng tinh', style: { backgroundColor: '#ffffff' } },
+  // ── 1. CLEAN & STUDIO ──
+  { id: 'white', cat: 'clean', label: 'Trắng tinh', style: { background: '#ffffff' } },
+  {
+    id: 'studio_light',
+    cat: 'clean',
+    label: 'Studio Sáng',
+    style: { background: 'radial-gradient(circle at 74% 56%, #ffffff 0%, #f1f5f9 58%, #e2e8f0 100%)' }
+  },
+  {
+    id: 'pearl',
+    cat: 'clean',
+    label: 'Xám Ngọc Trai',
+    style: { background: 'linear-gradient(160deg, #ffffff 0%, #f8fafc 48%, #eef2f6 100%)' }
+  },
   {
     id: 'dots',
+    cat: 'clean',
     label: 'Chấm bi mịn',
-    style: {
-      backgroundColor: '#ffffff',
-      backgroundImage: 'radial-gradient(rgba(30, 58, 138, 0.14) 1px, transparent 1px)',
-      backgroundSize: '11px 11px'
-    }
+    style: { background: '#ffffff' },
+    svgType: 'dots'
   },
   {
     id: 'grid',
+    cat: 'clean',
     label: 'Lưới kỹ thuật',
-    style: {
-      backgroundColor: '#f8fafc',
-      backgroundImage: 'linear-gradient(to right, rgba(37,99,235,0.09) 1px, transparent 1px), linear-gradient(to bottom, rgba(37,99,235,0.09) 1px, transparent 1px)',
-      backgroundSize: '14px 14px'
-    }
+    style: { background: '#f8fafc' },
+    svgType: 'grid'
   },
-  // Metallic Brushed
+  {
+    id: 'fine_graph',
+    cat: 'clean',
+    label: 'Kẻ ô ly mịn',
+    style: { background: '#ffffff' },
+    svgType: 'fine_graph'
+  },
+
+  // ── 2. METALLIC BRUSHED ──
   {
     id: 'silver',
+    cat: 'metal',
     label: 'Nhôm bạc 45°',
-    style: { background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 32%, #f8fafc 60%, #cbd5e1 100%)' }
+    style: { background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 32%, #ffffff 55%, #cbd5e1 100%)' }
   },
   {
     id: 'inox_h',
+    cat: 'metal',
     label: 'Inox xước ngang',
-    style: {
-      backgroundColor: '#eef2f6',
-      backgroundImage: 'linear-gradient(180deg, #ffffff 0%, #e2e8f0 22%, #f8fafc 48%, #cbd5e1 76%, #f1f5f9 100%), repeating-linear-gradient(0deg, rgba(15,23,42,0.04) 0px, rgba(15,23,42,0.04) 1px, transparent 1px, transparent 4px)'
-    }
+    style: { background: 'linear-gradient(180deg, #ffffff 0%, #e2e8f0 22%, #f8fafc 50%, #cbd5e1 78%, #f1f5f9 100%)' },
+    svgType: 'stripe_h'
   },
   {
     id: 'titanium',
+    cat: 'metal',
     label: 'Thép Titan',
-    style: { background: 'linear-gradient(135deg, #e2e8f0 0%, #94a3b8 48%, #cbd5e1 75%, #f1f5f9 100%)' }
+    style: { background: 'linear-gradient(135deg, #e2e8f0 0%, #94a3b8 48%, #cbd5e1 76%, #f1f5f9 100%)' }
+  },
+  {
+    id: 'platinum_3d',
+    cat: 'metal',
+    label: 'Bạch kim 3D',
+    style: { background: 'linear-gradient(125deg, #f1f5f9 0%, #ffffff 28%, #dbe4f0 52%, #ffffff 74%, #cbd5e1 100%)' }
   },
   {
     id: 'silver_glow',
+    cat: 'metal',
     label: 'Hào quang bạc',
     style: { background: 'radial-gradient(circle at 72% 55%, #ffffff 0%, #e2e8f0 55%, #cbd5e1 100%)' }
   },
   {
     id: 'gold',
+    cat: 'metal',
     label: 'Nhũ vàng đồng',
     style: { background: 'linear-gradient(135deg, #fffdf5 0%, #fef3c7 45%, #fde68a 82%, #fef9c3 100%)' }
   },
   {
-    id: 'stripe',
-    label: 'Sọc bạc mờ',
-    style: {
-      backgroundColor: '#ffffff',
-      backgroundImage: 'repeating-linear-gradient(0deg, rgba(15,23,42,0.04) 0px, rgba(15,23,42,0.04) 1px, transparent 1px, transparent 9px)'
-    }
+    id: 'champagne',
+    cat: 'metal',
+    label: 'Vàng Champagne',
+    style: { background: 'linear-gradient(135deg, #ffffff 0%, #faf5eb 46%, #efe2c4 100%)' }
   },
-  // Gradients & Hydraulic Themes
+  {
+    id: 'copper_metal',
+    cat: 'metal',
+    label: 'Đồng ánh kim',
+    style: { background: 'linear-gradient(135deg, #fff7ed 0%, #fed7aa 44%, #fdba74 74%, #ffedd5 100%)' }
+  },
+
+  // ── 3. HYDRAULIC & FLUID WAVES ──
+  {
+    id: 'wave_blue',
+    cat: 'fluid',
+    label: 'Sóng thủy lực',
+    style: { background: 'linear-gradient(135deg, #ffffff 0%, #eff6ff 100%)' },
+    svgType: 'wave_blue'
+  },
+  {
+    id: 'wave_emerald',
+    cat: 'fluid',
+    label: 'Sóng Lục Bảo',
+    style: { background: 'linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%)' },
+    svgType: 'wave_emerald'
+  },
+  {
+    id: 'wave_red',
+    cat: 'fluid',
+    label: 'Sóng Đỏ PCCC',
+    style: { background: 'linear-gradient(135deg, #ffffff 0%, #fef2f2 100%)' },
+    svgType: 'wave_red'
+  },
+  {
+    id: 'ribbon_navy',
+    cat: 'fluid',
+    label: 'Dải lụa Navy',
+    style: { background: '#ffffff' },
+    svgType: 'ribbon_navy'
+  },
+  {
+    id: 'cyan_fresh',
+    cat: 'fluid',
+    label: 'Ánh sáng Cyan',
+    style: { background: 'linear-gradient(135deg, #ffffff 0%, #ecfeff 50%, #a5f3fc 100%)' }
+  },
   {
     id: 'ice',
+    cat: 'fluid',
     label: 'Xanh băng',
     style: { background: 'linear-gradient(135deg, #ffffff 0%, #eff6ff 55%, #bfdbfe 100%)' }
   },
   {
-    id: 'wave_blue',
-    label: 'Sóng thủy lực',
-    style: {
-      backgroundColor: '#ffffff',
-      backgroundImage: `url("${SVG_WAVE_BLUE}")`,
-      backgroundSize: '100% 100%'
-    }
-  },
-  {
     id: 'emerald',
+    cat: 'fluid',
     label: 'Ngọc lục bảo',
     style: { background: 'linear-gradient(135deg, #ffffff 0%, #ecfdf5 55%, #a7f3d0 100%)' }
   },
   {
     id: 'amber',
+    cat: 'fluid',
     label: 'Cam ánh nắng',
     style: { background: 'linear-gradient(135deg, #ffffff 0%, #fff7ed 55%, #fed7aa 100%)' }
   },
+
+  // ── 4. GEOMETRIC & TECH ──
+  {
+    id: 'poly_blue',
+    cat: 'tech',
+    label: 'Đa giác Xanh',
+    style: { background: '#ffffff' },
+    svgType: 'poly_blue'
+  },
+  {
+    id: 'poly_red',
+    cat: 'tech',
+    label: 'Đa giác PCCC',
+    style: { background: '#ffffff' },
+    svgType: 'poly_red'
+  },
   {
     id: 'hex_tech',
+    cat: 'tech',
     label: 'Tổ ong công nghệ',
-    style: {
-      backgroundColor: '#f8fafc',
-      backgroundImage: `url("${SVG_HEX_PATTERN}")`,
-      backgroundSize: '28px 49px'
-    }
+    style: { background: '#f8fafc' },
+    svgType: 'hex_tech'
+  },
+  {
+    id: 'mesh_3d',
+    cat: 'tech',
+    label: 'Mạch lưới 3D',
+    style: { background: 'linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%)' },
+    svgType: 'mesh_3d'
+  },
+  {
+    id: 'turbine_rings',
+    cat: 'tech',
+    label: 'Vòng đồng tâm',
+    style: { background: 'radial-gradient(circle at 72% 55%, #ffffff 0%, #f1f5f9 100%)' },
+    svgType: 'turbine_rings'
+  },
+  {
+    id: 'sunburst_tech',
+    cat: 'tech',
+    label: 'Tia sáng Studio',
+    style: { background: 'radial-gradient(circle at 74% 54%, #ffffff 0%, #e0f2fe 100%)' },
+    svgType: 'sunburst'
   },
   {
     id: 'diag_hatch',
+    cat: 'tech',
     label: 'Gạch chéo tech',
-    style: {
-      backgroundColor: '#ffffff',
-      backgroundImage: 'repeating-linear-gradient(-45deg, rgba(37, 99, 235, 0.05) 0px, rgba(37, 99, 235, 0.05) 2px, transparent 2px, transparent 12px)'
-    }
+    style: { background: '#ffffff' },
+    svgType: 'diag_hatch'
   },
-  // Sport / Corner Accent Themes
+  {
+    id: 'stripe',
+    cat: 'tech',
+    label: 'Sọc bạc mờ',
+    style: { background: '#ffffff' },
+    svgType: 'stripe_h'
+  },
+
+  // ── 5. CORNER & SPORT FRAMES ──
   {
     id: 'corner_blue',
+    cat: 'frame',
     label: 'Góc chéo Xanh',
-    style: {
-      background: 'linear-gradient(135deg, #2563eb 0%, #2563eb 7%, #60a5fa 7%, #60a5fa 9.5%, #ffffff 9.5%, #ffffff 90.5%, #60a5fa 90.5%, #60a5fa 93%, #1e40af 93%, #1e40af 100%)'
-    }
+    style: { background: '#ffffff' },
+    svgType: 'corner_blue'
   },
   {
     id: 'corner_red',
+    cat: 'frame',
     label: 'Góc chéo PCCC',
-    style: {
-      background: 'linear-gradient(135deg, #dc2626 0%, #dc2626 7%, #f87171 7%, #f87171 9.5%, #ffffff 9.5%, #ffffff 90.5%, #f87171 90.5%, #f87171 93%, #991b1b 93%, #991b1b 100%)'
-    }
+    style: { background: '#ffffff' },
+    svgType: 'corner_red'
   },
-  // Luxury Dark Themes
+  {
+    id: 'frame_navy',
+    cat: 'frame',
+    label: 'Khung kép Navy',
+    style: { background: '#ffffff' },
+    svgType: 'frame_navy'
+  },
+  {
+    id: 'frame_gold',
+    cat: 'frame',
+    label: 'Khung Vàng Gold',
+    style: { background: 'linear-gradient(180deg, #fffdf8 0%, #fefce8 100%)' },
+    svgType: 'frame_gold'
+  },
+
+  // ── 6. LUXURY DARK VIP ──
   {
     id: 'dark_pro',
+    cat: 'dark',
     label: 'Đen than Pro',
     isDark: true,
     style: { background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', color: '#f8fafc' }
   },
   {
     id: 'carbon',
+    cat: 'dark',
     label: 'Carbon Sợi Dệt',
     isDark: true,
-    style: {
-      backgroundColor: '#111827',
-      backgroundImage:
-        'linear-gradient(27deg, #151515 5px, transparent 5px) 0 5px, linear-gradient(207deg, #151515 5px, transparent 5px) 10px 0px, linear-gradient(27deg, #222 5px, transparent 5px) 0px 10px, linear-gradient(207deg, #222 5px, transparent 5px) 10px 5px, linear-gradient(90deg, #1b1b1b 10px, transparent 10px), linear-gradient(#1d1d1d 25%, #1a1a1a 25%, #1a1a1a 50%, transparent 50%, transparent 75%, #242424 75%, #242424)',
-      backgroundSize: '20px 20px',
-      color: '#f8fafc'
-    }
+    style: { background: '#111827', color: '#f8fafc' },
+    svgType: 'carbon'
   },
   {
     id: 'blueprint_dark',
+    cat: 'dark',
     label: 'Bản vẽ Blueprint',
     isDark: true,
-    style: {
-      backgroundColor: '#0c2d57',
-      backgroundImage: 'linear-gradient(to right, rgba(147,197,253,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(147,197,253,0.16) 1px, transparent 1px)',
-      backgroundSize: '15px 15px',
-      color: '#f8fafc'
-    }
+    style: { background: 'linear-gradient(135deg, #0a244d 0%, #0f3670 100%)', color: '#f8fafc' },
+    svgType: 'blueprint'
   },
   {
     id: 'gold_dark',
+    cat: 'dark',
     label: 'Đen Vàng VIP',
     isDark: true,
     style: {
       background: 'linear-gradient(135deg, #09090b 0%, #18181b 70%, #422006 100%)',
       boxShadow: 'inset 0 0 0 2.5px #eab308',
       color: '#fef08a'
-    }
+    },
+    svgType: 'gold_corner'
+  },
+  {
+    id: 'dark_neon_blue',
+    cat: 'dark',
+    label: 'Đen Xanh Neon',
+    isDark: true,
+    style: { background: 'radial-gradient(circle at 75% 52%, #172554 0%, #090d16 76%)', color: '#f8fafc' },
+    svgType: 'dark_neon_blue'
+  },
+  {
+    id: 'dark_pccc',
+    cat: 'dark',
+    label: 'Đen Đỏ PCCC',
+    isDark: true,
+    style: { background: 'linear-gradient(135deg, #111827 0%, #1f2937 100%)', color: '#f8fafc' },
+    svgType: 'dark_pccc'
   }
 ]
+
+function CardBgSvg({ type, seed = 'bg' }) {
+  if (!type) return null
+  const pid = `pat_${type}_${seed}`
+
+  switch (type) {
+    case 'dots':
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id={pid} width="12" height="12" patternUnits="userSpaceOnUse">
+              <circle cx="3" cy="3" r="1.1" fill="#1e3a8a" fillOpacity="0.13" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill={`url(#${pid})`} />
+        </svg>
+      )
+    case 'grid':
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id={pid} width="18" height="18" patternUnits="userSpaceOnUse">
+              <path d="M 18 0 L 0 0 0 18" fill="none" stroke="#2563eb" strokeOpacity="0.11" strokeWidth="1" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill={`url(#${pid})`} />
+        </svg>
+      )
+    case 'fine_graph':
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id={pid} width="10" height="10" patternUnits="userSpaceOnUse">
+              <path d="M 10 0 L 0 0 0 10" fill="none" stroke="#64748b" strokeOpacity="0.1" strokeWidth="0.7" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill={`url(#${pid})`} />
+        </svg>
+      )
+    case 'stripe_h':
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id={pid} width="10" height="5" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="10" y2="0" stroke="#0f172a" strokeOpacity="0.06" strokeWidth="1" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill={`url(#${pid})`} />
+        </svg>
+      )
+    case 'diag_hatch':
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id={pid} width="14" height="14" patternTransform="rotate(-45)" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="14" stroke="#2563eb" strokeOpacity="0.08" strokeWidth="2.2" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill={`url(#${pid})`} />
+        </svg>
+      )
+    case 'hex_tech':
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id={pid} width="28" height="49" patternUnits="userSpaceOnUse">
+              <path
+                d="M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.9v12.7l10.99 6.34 11-6.35V17.9l-11-6.34L3 17.9z"
+                fill="none"
+                stroke="#3b82f6"
+                strokeOpacity="0.12"
+                strokeWidth="1.2"
+              />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill={`url(#${pid})`} />
+        </svg>
+      )
+    case 'carbon':
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id={pid} width="12" height="12" patternUnits="userSpaceOnUse">
+              <rect width="6" height="6" fill="#1f2937" />
+              <rect x="6" y="6" width="6" height="6" fill="#1f2937" />
+              <rect x="6" y="0" width="6" height="6" fill="#0f172a" />
+              <rect x="0" y="6" width="6" height="6" fill="#0f172a" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill={`url(#${pid})`} />
+        </svg>
+      )
+    case 'blueprint':
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id={pid} width="18" height="18" patternUnits="userSpaceOnUse">
+              <path d="M 18 0 L 0 0 0 18" fill="none" stroke="#93c5fd" strokeOpacity="0.18" strokeWidth="1" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill={`url(#${pid})`} />
+          <rect x="6" y="6" width="98%" height="96%" fill="none" stroke="#60a5fa" strokeOpacity="0.28" strokeWidth="1.5" />
+        </svg>
+      )
+    case 'wave_blue':
+      return (
+        <svg viewBox="0 0 800 500" preserveAspectRatio="none">
+          <path d="M0,0 L800,0 L800,72 C530,120 280,15 0,76 Z" fill="#3b82f6" fillOpacity="0.14" />
+          <path d="M0,382 C210,320 430,455 800,350 L800,500 L0,500 Z" fill="#2563eb" fillOpacity="0.14" />
+          <path d="M0,425 C260,375 520,475 800,398 L800,500 L0,500 Z" fill="#1d4ed8" fillOpacity="0.22" />
+        </svg>
+      )
+    case 'wave_emerald':
+      return (
+        <svg viewBox="0 0 800 500" preserveAspectRatio="none">
+          <path d="M0,0 L800,0 L800,66 C510,115 260,20 0,72 Z" fill="#10b981" fillOpacity="0.13" />
+          <path d="M0,390 C230,335 450,455 800,360 L800,500 L0,500 Z" fill="#059669" fillOpacity="0.14" />
+          <path d="M0,435 C270,388 520,475 800,405 L800,500 L0,500 Z" fill="#047857" fillOpacity="0.22" />
+        </svg>
+      )
+    case 'wave_red':
+      return (
+        <svg viewBox="0 0 800 500" preserveAspectRatio="none">
+          <path d="M0,0 L800,0 L800,64 C520,108 260,18 0,70 Z" fill="#ef4444" fillOpacity="0.12" />
+          <path d="M0,392 C230,335 460,455 800,365 L800,500 L0,500 Z" fill="#dc2626" fillOpacity="0.14" />
+          <path d="M0,435 C265,388 520,475 800,405 L800,500 L0,500 Z" fill="#b91c1c" fillOpacity="0.2" />
+        </svg>
+      )
+    case 'ribbon_navy':
+      return (
+        <svg viewBox="0 0 800 500" preserveAspectRatio="none">
+          <polygon points="0,0 240,0 130,110 0,110" fill="#1e3a8a" fillOpacity="0.14" />
+          <polygon points="0,0 165,0 85,80 0,80" fill="#1e40af" fillOpacity="0.88" />
+          <polygon points="800,500 540,500 660,385 800,385" fill="#3b82f6" fillOpacity="0.18" />
+          <polygon points="800,500 620,500 715,410 800,410" fill="#1e3a8a" fillOpacity="0.9" />
+        </svg>
+      )
+    case 'poly_blue':
+      return (
+        <svg viewBox="0 0 800 500" preserveAspectRatio="none">
+          <polygon points="0,0 185,0 0,155" fill="#1d4ed8" fillOpacity="0.88" />
+          <polygon points="0,155 185,0 265,0 0,210" fill="#60a5fa" fillOpacity="0.35" />
+          <polygon points="800,500 610,500 800,340" fill="#1e40af" fillOpacity="0.88" />
+          <polygon points="800,340 610,500 520,500 800,275" fill="#93c5fd" fillOpacity="0.4" />
+        </svg>
+      )
+    case 'poly_red':
+      return (
+        <svg viewBox="0 0 800 500" preserveAspectRatio="none">
+          <polygon points="0,0 185,0 0,155" fill="#b91c1c" fillOpacity="0.9" />
+          <polygon points="0,155 185,0 265,0 0,210" fill="#fb923c" fillOpacity="0.38" />
+          <polygon points="800,500 610,500 800,340" fill="#991b1b" fillOpacity="0.9" />
+          <polygon points="800,340 610,500 520,500 800,275" fill="#fca5a5" fillOpacity="0.42" />
+        </svg>
+      )
+    case 'mesh_3d':
+      return (
+        <svg viewBox="0 0 800 500" preserveAspectRatio="none">
+          <polygon points="0,0 320,0 180,170 0,120" fill="#dbeafe" fillOpacity="0.45" />
+          <polygon points="800,0 520,0 640,160 800,210" fill="#bfdbfe" fillOpacity="0.38" />
+          <polygon points="480,500 800,320 800,500" fill="#93c5fd" fillOpacity="0.32" />
+          <line x1="180" y1="170" x2="640" y2="160" stroke="#3b82f6" strokeOpacity="0.12" strokeWidth="1.5" />
+          <line x1="640" y1="160" x2="480" y2="500" stroke="#3b82f6" strokeOpacity="0.12" strokeWidth="1.5" />
+        </svg>
+      )
+    case 'turbine_rings':
+      return (
+        <svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
+          <circle cx="600" cy="280" r="95" fill="none" stroke="#3b82f6" strokeOpacity="0.12" strokeWidth="1.5" />
+          <circle cx="600" cy="280" r="145" fill="none" stroke="#3b82f6" strokeOpacity="0.1" strokeWidth="1.5" strokeDasharray="8 6" />
+          <circle cx="600" cy="280" r="200" fill="none" stroke="#1e40af" strokeOpacity="0.08" strokeWidth="2" />
+          <circle cx="600" cy="280" r="255" fill="none" stroke="#60a5fa" strokeOpacity="0.07" strokeWidth="1.2" />
+        </svg>
+      )
+    case 'sunburst':
+      return (
+        <svg viewBox="0 0 800 500" preserveAspectRatio="none">
+          <polygon points="600,275 0,0 120,0" fill="#ffffff" fillOpacity="0.45" />
+          <polygon points="600,275 260,0 380,0" fill="#ffffff" fillOpacity="0.35" />
+          <polygon points="600,275 520,0 640,0" fill="#ffffff" fillOpacity="0.4" />
+          <polygon points="600,275 800,60 800,190" fill="#ffffff" fillOpacity="0.35" />
+          <polygon points="600,275 800,360 800,480" fill="#ffffff" fillOpacity="0.38" />
+          <polygon points="600,275 180,500 320,500" fill="#ffffff" fillOpacity="0.3" />
+        </svg>
+      )
+    case 'corner_blue':
+      return (
+        <svg viewBox="0 0 800 500" preserveAspectRatio="none">
+          <polygon points="0,0 135,0 0,115" fill="#2563eb" />
+          <polygon points="135,0 165,0 0,140 0,115" fill="#60a5fa" />
+          <polygon points="800,500 665,500 800,385" fill="#1e40af" />
+          <polygon points="665,500 635,500 800,360 800,385" fill="#60a5fa" />
+        </svg>
+      )
+    case 'corner_red':
+      return (
+        <svg viewBox="0 0 800 500" preserveAspectRatio="none">
+          <polygon points="0,0 135,0 0,115" fill="#dc2626" />
+          <polygon points="135,0 165,0 0,140 0,115" fill="#f87171" />
+          <polygon points="800,500 665,500 800,385" fill="#991b1b" />
+          <polygon points="665,500 635,500 800,360 800,385" fill="#f87171" />
+        </svg>
+      )
+    case 'frame_navy':
+      return (
+        <svg viewBox="0 0 800 500" preserveAspectRatio="none">
+          <rect x="8" y="8" width="784" height="484" rx="10" fill="none" stroke="#1e3a8a" strokeWidth="4" />
+          <rect x="16" y="16" width="768" height="468" rx="6" fill="none" stroke="#60a5fa" strokeWidth="1.5" />
+        </svg>
+      )
+    case 'frame_gold':
+      return (
+        <svg viewBox="0 0 800 500" preserveAspectRatio="none">
+          <rect x="8" y="8" width="784" height="484" rx="10" fill="none" stroke="#b45309" strokeWidth="3.5" />
+          <rect x="16" y="16" width="768" height="468" rx="6" fill="none" stroke="#eab308" strokeWidth="1.5" />
+        </svg>
+      )
+    case 'gold_corner':
+      return (
+        <svg viewBox="0 0 800 500" preserveAspectRatio="none">
+          <polygon points="0,0 110,0 0,90" fill="#eab308" fillOpacity="0.22" />
+          <polygon points="800,500 690,500 800,410" fill="#eab308" fillOpacity="0.22" />
+        </svg>
+      )
+    case 'dark_neon_blue':
+      return (
+        <svg viewBox="0 0 800 500" preserveAspectRatio="none">
+          <circle cx="600" cy="270" r="150" fill="none" stroke="#38bdf8" strokeOpacity="0.2" strokeWidth="1.8" />
+          <circle cx="600" cy="270" r="210" fill="none" stroke="#3b82f6" strokeOpacity="0.14" strokeWidth="1.2" strokeDasharray="10 6" />
+          <polygon points="0,0 160,0 0,120" fill="#2563eb" fillOpacity="0.28" />
+        </svg>
+      )
+    case 'dark_pccc':
+      return (
+        <svg viewBox="0 0 800 500" preserveAspectRatio="none">
+          <polygon points="0,0 200,0 70,130 0,130" fill="#dc2626" fillOpacity="0.88" />
+          <polygon points="800,500 620,500 720,400 800,400" fill="#ef4444" fillOpacity="0.85" />
+          <line x1="0" y1="145" x2="230" y2="0" stroke="#f87171" strokeOpacity="0.5" strokeWidth="3" />
+        </svg>
+      )
+    default:
+      return null
+  }
+}
 
 const ROW_TEMPLATES_EN = ['Model', 'Flow rate', 'Head', 'Power', 'Voltage']
 const ROW_TEMPLATES_VI = ['Model', 'Lưu lượng', 'Cột áp', 'Công suất', 'Điện áp']
@@ -247,7 +623,7 @@ const createDefaultLabel = (overrides = {}) => ({
   headerMode: 'pill', // 'pill' | 'image'
   headerColor: '#315f9b',
   headerLogoSrc: '/logo_upti.png',
-  logoScale: 135,
+  logoScale: 145,
   logoX: 0,
   logoY: 0,
   logoRemoveWhiteBg: true,
@@ -273,7 +649,7 @@ const createDefaultLabel = (overrides = {}) => ({
   ],
   imageSrc: '/product_images/p_CwJ78zu5sbKMT8ruwSDm_0.jpg',
   catalogGallery: [],
-  imageScale: 108,
+  imageScale: 112,
   imageX: 0,
   imageY: 0,
   imageRotate: 0,
@@ -397,8 +773,95 @@ const parseCatalogSpecs = (item) => {
   }
 }
 
+const HD_LOGO_CACHE = {}
+
+function getHdPresetLogoUrl(src) {
+  if (src !== '/logo_upti.png' && src !== '/logo_selanni.png') return ''
+  if (HD_LOGO_CACHE[src]) return HD_LOGO_CACHE[src]
+  try {
+    const canvas = document.createElement('canvas')
+    if (src === '/logo_upti.png') {
+      canvas.width = 1600
+      canvas.height = 360
+      const ctx = canvas.getContext('2d')
+      ctx.save()
+      ctx.scale(0.86, 1)
+      ctx.font = "700 225px Georgia, 'Times New Roman', serif"
+      ctx.textBaseline = 'alphabetic'
+      const text = 'UPTI PUMP'
+      const textW = ctx.measureText(text).width
+      const startX = Math.max(20, (1600 / 0.86 - textW) / 2)
+      const grad = ctx.createLinearGradient(0, 40, 0, 250)
+      grad.addColorStop(0, '#0369a1')
+      grad.addColorStop(0.55, '#0284c7')
+      grad.addColorStop(1, '#1d4ed8')
+      ctx.fillStyle = grad
+      ctx.fillText(text, startX, 232)
+      ctx.restore()
+
+      const barW = Math.round(textW * 0.86)
+      const barX = Math.round((1600 - barW) / 2)
+      ctx.fillStyle = '#0284c7'
+      ctx.beginPath()
+      ctx.roundRect(barX, 266, barW, 24, 12)
+      ctx.fill()
+    } else {
+      canvas.width = 1600
+      canvas.height = 420
+      const ctx = canvas.getContext('2d')
+      ctx.fillStyle = '#16a34a'
+      ctx.textBaseline = 'alphabetic'
+      ctx.font = "700 225px Georgia, 'Times New Roman', serif"
+      const title = 'SELANNI'
+      const titleW = ctx.measureText(title).width
+      const startX = Math.max(20, (1600 - titleW) / 2)
+      ctx.fillText(title, startX, 222)
+
+      ctx.font = "700 76px Georgia, 'Times New Roman', serif"
+      const sub = 'Italia standard'
+      const subW = ctx.measureText(sub).width
+      ctx.fillText(sub, startX + titleW - subW - 6, 336)
+    }
+
+    // Tight auto-trim
+    const cw = canvas.width
+    const ch = canvas.height
+    const d = canvas.getContext('2d').getImageData(0, 0, cw, ch).data
+    let minX = cw, minY = ch, maxX = -1, maxY = -1
+    for (let y = 0; y < ch; y++) {
+      for (let x = 0; x < cw; x++) {
+        if (d[(y * cw + x) * 4 + 3] > 10) {
+          if (x < minX) minX = x
+          if (y < minY) minY = y
+          if (x > maxX) maxX = x
+          if (y > maxY) maxY = y
+        }
+      }
+    }
+    if (maxX > minX && maxY > minY) {
+      const pad = 8
+      const tx = Math.max(0, minX - pad)
+      const ty = Math.max(0, minY - pad)
+      const tw = Math.min(cw - tx, maxX - minX + 1 + pad * 2)
+      const th = Math.min(ch - ty, maxY - minY + 1 + pad * 2)
+      const outCanvas = document.createElement('canvas')
+      outCanvas.width = tw
+      outCanvas.height = th
+      outCanvas.getContext('2d').drawImage(canvas, tx, ty, tw, th, 0, 0, tw, th)
+      const url = outCanvas.toDataURL('image/png')
+      HD_LOGO_CACHE[src] = url
+      return url
+    }
+    const url = canvas.toDataURL('image/png')
+    HD_LOGO_CACHE[src] = url
+    return url
+  } catch {
+    return ''
+  }
+}
+
 /**
- * Offscreen canvas processor for crop + transparent white-bg removal + auto-trim + brightness/contrast.
+ * Offscreen canvas processor for crop + 4-edge flood-fill white-bg removal + auto-trim + sharpness/upscale.
  * Output works identically across live DOM, window.print() PDF, and html2canvas PNG export!
  */
 function useProcessedImage({
@@ -409,28 +872,34 @@ function useProcessedImage({
   cropRight = 0,
   removeWhiteBg = false,
   trimTransparent = false,
+  upscaleSmall = false,
   brightness = 100,
   contrast = 100
 }) {
-  const needsProcessing =
-    cropTop > 0 ||
-    cropBottom > 0 ||
-    cropLeft > 0 ||
-    cropRight > 0 ||
-    removeWhiteBg ||
-    trimTransparent ||
-    brightness !== 100 ||
-    contrast !== 100
+  const hdPresetUrl = getHdPresetLogoUrl(src)
+  const effectiveSrc = hdPresetUrl || src
 
-  const [processedUrl, setProcessedUrl] = useState(src)
+  const needsProcessing =
+    !hdPresetUrl && (
+      cropTop > 0 ||
+      cropBottom > 0 ||
+      cropLeft > 0 ||
+      cropRight > 0 ||
+      removeWhiteBg ||
+      trimTransparent ||
+      brightness !== 100 ||
+      contrast !== 100
+    )
+
+  const [processedUrl, setProcessedUrl] = useState(effectiveSrc)
 
   useEffect(() => {
-    if (!src) {
+    if (!effectiveSrc) {
       setProcessedUrl('')
       return
     }
-    if (!needsProcessing) {
-      setProcessedUrl(src)
+    if (hdPresetUrl || !needsProcessing) {
+      setProcessedUrl(effectiveSrc)
       return
     }
 
@@ -442,7 +911,7 @@ function useProcessedImage({
       try {
         const w = img.naturalWidth || img.width
         const h = img.naturalHeight || img.height
-        if (!w || !h) return setProcessedUrl(src)
+        if (!w || !h) return setProcessedUrl(effectiveSrc)
 
         const sx = Math.round((w * Math.min(45, cropLeft)) / 100)
         const sy = Math.round((h * Math.min(45, cropTop)) / 100)
@@ -451,7 +920,11 @@ function useProcessedImage({
         const sw = Math.max(8, ex - sx)
         const sh = Math.max(8, ey - sy)
 
-        const scale = Math.min(1, 900 / Math.max(sw, sh))
+        const maxDim = Math.max(sw, sh)
+        let scale = 1
+        if (maxDim > 1400) scale = 1400 / maxDim
+        else if (upscaleSmall && maxDim < 1100) scale = Math.min(2.5, 1200 / maxDim)
+
         const cw = Math.max(1, Math.round(sw * scale))
         const ch = Math.max(1, Math.round(sh * scale))
 
@@ -459,6 +932,8 @@ function useProcessedImage({
         canvas.width = cw
         canvas.height = ch
         const ctx = canvas.getContext('2d')
+        ctx.imageSmoothingEnabled = true
+        ctx.imageSmoothingQuality = 'high'
         ctx.filter = `brightness(${brightness}%) contrast(${contrast}%)`
         ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch)
         ctx.filter = 'none'
@@ -466,15 +941,70 @@ function useProcessedImage({
         if (removeWhiteBg) {
           const imgData = ctx.getImageData(0, 0, cw, ch)
           const d = imgData.data
-          for (let i = 0; i < d.length; i += 4) {
-            const r = d[i]
-            const g = d[i + 1]
-            const b = d[i + 2]
+          const total = cw * ch
+          const visited = new Uint8Array(total)
+          const queue = new Int32Array(total)
+          let head = 0
+          let tail = 0
+
+          const isNearWhite = (idx) => {
+            const p = idx * 4
+            if (d[p + 3] < 20) return true
+            const r = d[p], g = d[p + 1], b = d[p + 2]
             const minC = Math.min(r, g, b)
             const maxC = Math.max(r, g, b)
-            if (minC > 224 && maxC - minC < 28) {
-              const alphaRatio = Math.max(0, Math.min(1, (245 - minC) / 21))
-              d[i + 3] = Math.round(d[i + 3] * alphaRatio)
+            return minC >= 220 && (maxC - minC) <= 32
+          }
+
+          const pushIfBg = (x, y) => {
+            if (x < 0 || x >= cw || y < 0 || y >= ch) return
+            const idx = y * cw + x
+            if (visited[idx]) return
+            if (isNearWhite(idx)) {
+              visited[idx] = 1
+              queue[tail++] = idx
+            }
+          }
+
+          for (let x = 0; x < cw; x++) {
+            pushIfBg(x, 0)
+            pushIfBg(x, ch - 1)
+          }
+          for (let y = 1; y < ch - 1; y++) {
+            pushIfBg(0, y)
+            pushIfBg(cw - 1, y)
+          }
+
+          while (head < tail) {
+            const cur = queue[head++]
+            const cx = cur % cw
+            const cy = (cur - cx) / cw
+            if (cx > 0) pushIfBg(cx - 1, cy)
+            if (cx + 1 < cw) pushIfBg(cx + 1, cy)
+            if (cy > 0) pushIfBg(cx, cy - 1)
+            if (cy + 1 < ch) pushIfBg(cx, cy + 1)
+          }
+
+          for (let idx = 0; idx < total; idx++) {
+            if (visited[idx]) {
+              d[idx * 4 + 3] = 0
+            } else {
+              // Soft anti-aliased edge feathering for pixels directly touching transparent bg
+              const x = idx % cw
+              const y = (idx - x) / cw
+              const touchesBg =
+                (x > 0 && visited[idx - 1]) ||
+                (x + 1 < cw && visited[idx + 1]) ||
+                (y > 0 && visited[idx - cw]) ||
+                (y + 1 < ch && visited[idx + cw])
+              if (touchesBg) {
+                const p = idx * 4
+                const minC = Math.min(d[p], d[p + 1], d[p + 2])
+                const maxC = Math.max(d[p], d[p + 1], d[p + 2])
+                if (minC > 195 && maxC - minC < 36) {
+                  d[p + 3] = Math.round(d[p + 3] * Math.max(0.15, (238 - minC) / 43))
+                }
+              }
             }
           }
           ctx.putImageData(imgData, 0, 0)
@@ -512,29 +1042,28 @@ function useProcessedImage({
         const out = finalCanvas.toDataURL('image/png')
         if (!cancelled) setProcessedUrl(out)
       } catch {
-        if (!cancelled) setProcessedUrl(src)
+        if (!cancelled) setProcessedUrl(effectiveSrc)
       }
     }
     img.onerror = () => {
-      if (!cancelled) setProcessedUrl(src)
+      if (!cancelled) setProcessedUrl(effectiveSrc)
     }
-    img.src = src
+    img.src = effectiveSrc
     return () => { cancelled = true }
-  }, [src, cropTop, cropBottom, cropLeft, cropRight, removeWhiteBg, trimTransparent, brightness, contrast, needsProcessing])
+  }, [effectiveSrc, hdPresetUrl, cropTop, cropBottom, cropLeft, cropRight, removeWhiteBg, trimTransparent, upscaleSmall, brightness, contrast, needsProcessing])
 
-  return processedUrl || src
+  return processedUrl || effectiveSrc
 }
 
-const resolveCardBgStyle = (lbl) => {
+const resolveCardBgConfig = (lbl) => {
   const mode = lbl.cardBgMode || 'white'
-  if (mode === 'solid') return { backgroundColor: lbl.cardBgColor || '#ffffff' }
+  if (mode === 'solid') return { style: { background: lbl.cardBgColor || '#ffffff' }, svgType: null, isDark: false }
   if (mode === 'image' && lbl.cardBgImage) {
-    return {
-      backgroundColor: '#ffffff'
-    }
+    return { style: { background: '#ffffff' }, svgType: null, isDark: false }
   }
   const preset = CARD_BG_PRESETS.find(p => p.id === mode)
-  return preset ? preset.style : { backgroundColor: '#ffffff' }
+  if (!preset) return { style: { background: '#ffffff' }, svgType: null, isDark: false }
+  return { style: preset.style, svgType: preset.svgType || null, isDark: Boolean(preset.isDark) }
 }
 
 function LabelCard({
@@ -560,6 +1089,7 @@ function LabelCard({
     cropLeft: lbl.cropLeft,
     cropRight: lbl.cropRight,
     removeWhiteBg: lbl.removeWhiteBg,
+    trimTransparent: Boolean(lbl.removeWhiteBg),
     brightness: lbl.imgBrightness ?? 100,
     contrast: lbl.imgContrast ?? 100
   })
@@ -567,7 +1097,8 @@ function LabelCard({
   const processedLogo = useProcessedImage({
     src: lbl.headerLogoSrc,
     removeWhiteBg: lbl.logoRemoveWhiteBg ?? true,
-    trimTransparent: lbl.logoTrimBg ?? true
+    trimTransparent: lbl.logoTrimBg ?? true,
+    upscaleSmall: true
   })
 
   const fontOpt = FONT_OPTIONS.find(f => f.id === lbl.fontId) || FONT_OPTIONS[0]
@@ -583,10 +1114,10 @@ function LabelCard({
   const tableFontSize = Number((baseTableSize * ((lbl.tableSizeScale || 100) / 100)).toFixed(1))
 
   const baseLogoH = layoutMode === '1up' ? 22 : layoutMode === '4up' ? 10.5 : layoutMode === '6up' ? 8.5 : 14
-  const logoScale = lbl.logoScale ?? 135
+  const logoScale = lbl.logoScale ?? 145
   const logoHeightMm = Number((baseLogoH * (logoScale / 100)).toFixed(2))
 
-  const basePumpBoxPct = Math.min(130, Math.max(40, Math.round((lbl.imageScale ?? 108) * 0.85)))
+  const pumpScalePct = Math.max(35, Math.min(280, Math.round(lbl.imageScale ?? 112)))
 
   const commitInlineEdit = () => {
     if (!editing) return
@@ -630,7 +1161,7 @@ function LabelCard({
     const snap = onBeginDrag()
     const startX = e.clientX
     const startY = e.clientY
-    const origScale = part === 'logo' ? (lbl.logoScale ?? 135) : (lbl.imageScale ?? 108)
+    const origScale = part === 'logo' ? (lbl.logoScale ?? 145) : (lbl.imageScale ?? 112)
     const scaleFactor = previewZoom || 1
     const dirX = corner.includes('e') ? 1 : -1
     const dirY = corner.includes('s') ? 1 : -1
@@ -638,12 +1169,12 @@ function LabelCard({
     const onMove = (ev) => {
       const dx = ((ev.clientX - startX) * dirX) / scaleFactor
       const dy = ((ev.clientY - startY) * dirY) / scaleFactor
-      const delta = (dx + dy) * 0.75
+      const delta = (dx + dy) * 0.85
       if (part === 'logo') {
         const nextScale = Math.max(40, Math.min(380, Math.round(origScale + delta)))
         onLiveUpdateLabel({ logoScale: nextScale })
       } else {
-        const nextScale = Math.max(35, Math.min(240, Math.round(origScale + delta)))
+        const nextScale = Math.max(35, Math.min(280, Math.round(origScale + delta)))
         onLiveUpdateLabel({ imageScale: nextScale })
       }
     }
@@ -658,8 +1189,8 @@ function LabelCard({
 
   const brandColor = tpl === 'minimal' ? '#111827' : (lbl.headerColor || '#315f9b')
   const modelVal = lbl.rows.find(r => /model/i.test(r.key))?.value || lbl.rows[0]?.value || ''
-  const isDarkBg = CARD_BG_PRESETS.some(p => p.id === lbl.cardBgMode && p.isDark)
-  const cardBgStyle = resolveCardBgStyle(lbl)
+  const bgCfg = resolveCardBgConfig(lbl)
+  const isDarkBg = bgCfg.isDark
 
   const isLogoSelected = selectedElementPart === 'logo'
   const isPumpSelected = selectedElementPart === 'pump'
@@ -669,8 +1200,8 @@ function LabelCard({
       <div
         className={`pl-selectable-wrap ${isPumpSelected ? 'is-active' : ''}`}
         style={{
-          width: `${basePumpBoxPct}%`,
-          height: `${basePumpBoxPct}%`,
+          width: `${pumpScalePct}%`,
+          height: `${pumpScalePct}%`,
           transform: `translate(${lbl.imageX || 0}px, ${lbl.imageY || 0}px)`
         }}
         onMouseDown={(e) => startDragMove(e, 'pump')}
@@ -699,12 +1230,12 @@ function LabelCard({
             <div className="pl-resize-handle se pl-no-print" onMouseDown={(e) => startCornerResize(e, 'pump', 'se')} />
 
             <div className="pl-img-mini-bar pl-no-print" onMouseDown={e => e.stopPropagation()}>
-              <button type="button" onClick={() => onUpdateLabel({ imageScale: Math.max(35, (lbl.imageScale ?? 108) - 10) })} title="Thu nhỏ">🔍-</button>
-              <span style={{ color: '#93c5fd', fontSize: 10.5, fontWeight: 700, padding: '0 3px' }}>{lbl.imageScale ?? 108}%</span>
-              <button type="button" onClick={() => onUpdateLabel({ imageScale: Math.min(240, (lbl.imageScale ?? 108) + 10) })} title="Phóng to">🔍+</button>
+              <button type="button" onClick={() => onUpdateLabel({ imageScale: Math.max(35, (lbl.imageScale ?? 112) - 12) })} title="Thu nhỏ">🔍-</button>
+              <span style={{ color: '#93c5fd', fontSize: 10.5, fontWeight: 700, padding: '0 3px' }}>{lbl.imageScale ?? 112}%</span>
+              <button type="button" onClick={() => onUpdateLabel({ imageScale: Math.min(280, (lbl.imageScale ?? 112) + 12) })} title="Phóng to">🔍+</button>
               <button type="button" onClick={() => onUpdateLabel({ imageFlip: !lbl.imageFlip })} title="Lật hướng">⇄</button>
               <button type="button" onClick={() => onUpdateLabel({ imageRotate: ((lbl.imageRotate || 0) + 15) % 360 })} title="Xoay +15°">🔄</button>
-              <button type="button" onClick={() => onUpdateLabel({ imageX: 0, imageY: 0, imageRotate: 0, imageScale: 108 })} title="Reset">↺</button>
+              <button type="button" onClick={() => onUpdateLabel({ imageX: 0, imageY: 0, imageRotate: 0, imageScale: 112 })} title="Reset">↺</button>
             </div>
           </>
         )}
@@ -717,30 +1248,31 @@ function LabelCard({
       className={`pl-label-card tpl-${tpl} ${!cloneMode ? 'selectable' : ''} ${!cloneMode && isSlotSelected ? 'selected-slot' : ''} ${showCardBorder && tpl === 'classic' ? 'with-card-border' : ''}`}
       style={{
         fontFamily: fontOpt.family,
-        '--brand-color': brandColor,
-        ...cardBgStyle
+        '--brand-color': brandColor
       }}
       onClick={(e) => {
         e.stopPropagation()
         onSelectSlot()
       }}
     >
-      {/* Optional custom background image */}
-      {lbl.cardBgMode === 'image' && lbl.cardBgImage && (
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            backgroundImage: `url(${lbl.cardBgImage})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            opacity: (lbl.cardBgOpacity ?? 100) / 100,
-            borderRadius: 'inherit',
-            pointerEvents: 'none',
-            zIndex: 0
-          }}
-        />
-      )}
+      {/* Dedicated Background Layer (works identically in Browser, PDF & html2canvas PNG!) */}
+      <div className="pl-card-bg-layer" style={bgCfg.style}>
+        {bgCfg.svgType && <CardBgSvg type={bgCfg.svgType} seed={`${lbl.id}_${slotIdx}`} />}
+        {lbl.cardBgMode === 'image' && lbl.cardBgImage && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              backgroundImage: `url(${lbl.cardBgImage})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              opacity: (lbl.cardBgOpacity ?? 100) / 100
+            }}
+          />
+        )}
+      </div>
+
+      {tpl === 'showcase' && <div className="pl-showcase-accent" />}
 
       {!cloneMode && isSlotSelected && (
         <span className="pl-slot-tag pl-no-print">Đang sửa Ô #{slotIdx + 1}</span>
@@ -871,7 +1403,7 @@ function LabelCard({
           style={{
             borderRadius: `${lbl.tableRadius ?? 10}px`,
             borderWidth: `${lbl.tableBorderWidth ?? 1.5}px`,
-            borderColor: tpl === 'industrial' ? brandColor : '#1e293b'
+            borderColor: tpl === 'industrial' || tpl === 'showcase' ? brandColor : '#1e293b'
           }}
         >
           {lbl.rows.map((r, rIdx) => (
@@ -968,6 +1500,7 @@ export default function PumpLabelPage() {
   // Active Canva left tool drawer tab
   const [toolTab, setToolTab] = useState('layout') // 'layout' | 'catalog' | 'content' | 'style' | 'image'
   const [selectedPart, setSelectedPart] = useState(null) // null | { sheetIdx, slotIdx, part: 'logo' | 'pump' }
+  const [bgCategory, setBgCategory] = useState('all')
 
   // Sheet layout & print configuration
   const [layoutMode, setLayoutMode] = useState('2up') // '2up' | '4up' | '6up' | '1up'
@@ -1278,20 +1811,21 @@ export default function PumpLabelPage() {
   const captureActiveSheetCanvas = async () => {
     const node = sheetRefs.current[currentSheet.id]
     if (!node) throw new Error('Không tìm thấy khung A4!')
-    const scaler = node.closest('.pl-sheet-scaler')
-    const prevTransform = scaler ? scaler.style.transform : ''
-    if (scaler) scaler.style.transform = 'none'
-    try {
-      return await html2canvas(node, {
-        scale: 3,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-        ignoreElements: (el) => Boolean(el.classList?.contains('pl-no-print'))
-      })
-    } finally {
-      if (scaler) scaler.style.transform = prevTransform
+    if (document.fonts?.ready) {
+      await document.fonts.ready
     }
+    return await html2canvas(node, {
+      scale: 3,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+      ignoreElements: (el) => Boolean(el.classList?.contains('pl-no-print')),
+      onclone: (clonedDoc) => {
+        const clonedScaler = clonedDoc.querySelector('.pl-sheet-scaler')
+        if (clonedScaler) clonedScaler.style.transform = 'none'
+      }
+    })
   }
 
   const handleDownloadPng = async () => {
@@ -1811,14 +2345,28 @@ export default function PumpLabelPage() {
 
               <div className="pl-section">
                 <div className="pl-section-title">
-                  <span>🎨 Background Nền Tem</span>
+                  <span>🎨 Background Nền Tem ({CARD_BG_PRESETS.length})</span>
                   {activeLabel.cardBgMode !== 'white' && (
                     <button type="button" className="btn xs ghost" onClick={() => updateActiveLabel({ cardBgMode: 'white' })}>Trắng mặc định</button>
                   )}
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
-                  {CARD_BG_PRESETS.map(bg => (
+                <div className="pl-chip-row">
+                  {BG_CATEGORIES.map(c => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className={`pl-chip ${bgCategory === c.id ? 'active' : ''}`}
+                      onClick={() => setBgCategory(c.id)}
+                      style={{ fontSize: 10.5, padding: '3px 7px' }}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, maxHeight: 300, overflowY: 'auto', paddingRight: 2 }}>
+                  {(bgCategory === 'all' ? CARD_BG_PRESETS : CARD_BG_PRESETS.filter(b => b.cat === bgCategory)).map(bg => (
                     <button
                       key={bg.id}
                       type="button"
@@ -1829,7 +2377,8 @@ export default function PumpLabelPage() {
                       }}
                       onClick={() => updateActiveLabel({ cardBgMode: bg.id })}
                     >
-                      <span style={{ background: bg.isDark ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.78)', padding: '1px 4px', borderRadius: 4 }}>
+                      {bg.svgType && <CardBgSvg type={bg.svgType} seed={`sw_${bg.id}`} />}
+                      <span style={{ background: bg.isDark ? 'rgba(0,0,0,0.52)' : 'rgba(255,255,255,0.82)', padding: '1px 4px', borderRadius: 4 }}>
                         {bg.label}
                       </span>
                     </button>
@@ -1935,7 +2484,7 @@ export default function PumpLabelPage() {
                   <button
                     type="button"
                     className="btn xs ghost"
-                    onClick={() => updateActiveLabel({ cropTop: 0, cropBottom: 0, cropLeft: 0, cropRight: 0, imageX: 0, imageY: 0, imageRotate: 0, imageScale: 108, imgBrightness: 103, imgContrast: 106 })}
+                    onClick={() => updateActiveLabel({ cropTop: 0, cropBottom: 0, cropLeft: 0, cropRight: 0, imageX: 0, imageY: 0, imageRotate: 0, imageScale: 112, imgBrightness: 103, imgContrast: 106 })}
                   >
                     ↺ Reset ảnh
                   </button>
@@ -1967,8 +2516,8 @@ export default function PumpLabelPage() {
 
                 <div className="pl-slider-row">
                   <span>🔍 Phóng to ảnh:</span>
-                  <input type="range" min={35} max={240} value={activeLabel.imageScale ?? 108} onChange={e => updateActiveLabel({ imageScale: Number(e.target.value) })} />
-                  <span>{activeLabel.imageScale ?? 108}%</span>
+                  <input type="range" min={35} max={280} value={activeLabel.imageScale ?? 112} onChange={e => updateActiveLabel({ imageScale: Number(e.target.value) })} />
+                  <span>{activeLabel.imageScale ?? 112}%</span>
                 </div>
                 <div className="pl-slider-row">
                   <span>🔄 Xoay góc:</span>

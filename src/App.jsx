@@ -18,6 +18,7 @@ import RevenuePage from './pages/RevenuePage'
 import BusPage from './pages/BusPage'
 import AccountPage from './pages/AccountPage'
 import AiSolverPage from './pages/AiSolverPage'
+import PumpLabelPage from './pages/PumpLabelPage'
 import Spotlight from './components/Spotlight'
 import UpdateBanner from './components/UpdateBanner'
 import PwaUpdateBanner from './components/PwaUpdateBanner'
@@ -36,7 +37,7 @@ function AppContent() {
     const validPages = [
       'dashboard', 'lists', 'my-prices', 'orders', 'ai-solver', 'cost-prices',
       'inventory', 'catalog', 'technical-dossiers', 'revenue', 'bus',
-      'web-manage', 'admin-import', 'admin-users', 'account'
+      'pump-labels', 'web-manage', 'admin-import', 'admin-users', 'account'
     ]
     if (hash && validPages.includes(hash)) return hash
     return localStorage.getItem('price_app_page') || 'dashboard'
@@ -147,6 +148,7 @@ function AppContent() {
     'technical-dossiers': <TechnicalDossiersPage/>,
     'revenue':      <RevenuePage/>,
     'bus':          <BusPage/>,
+    'pump-labels':  <PumpLabelPage/>,
     'web-manage':   <WebManagePage initialTab={webManageTab} onTabChange={setWebManageTab} />,
     'admin-import': <AdminImportPage/>,
     'admin-users':  <AdminUsersPage/>,

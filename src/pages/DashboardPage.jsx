@@ -242,6 +242,11 @@ export default function DashboardPage({ setPage }) {
           0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
           50% { transform: scale(0.97); box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
         }
+        @keyframes btnShine {
+          0% { left: -100%; opacity: 0; }
+          20% { opacity: 1; }
+          100% { left: 100%; opacity: 0; }
+        }
         .via-btn-calling {
           animation: viaPulse 0.4s ease-in-out infinite;
           background: linear-gradient(135deg, #d97706 0%, #b45309 100%) !important;
@@ -780,31 +785,31 @@ export default function DashboardPage({ setPage }) {
         </div>
 
         {/* Nút Easter Egg: 🤑 XIN VÍA với Burst Sequence */}
-        <div style={{ position: 'relative' }}>
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
             className={`btn ${viaStage === 'calling' ? 'via-btn-calling' : ''}`}
             onClick={handleXinVia}
             disabled={viaStage !== 'idle'}
             style={{
-              background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+              background: '#f59e0b',
               color: '#fff',
               border: 'none',
-              fontWeight: 650,
+              fontWeight: 600,
               display: 'flex',
               alignItems: 'center',
               gap: 6,
               padding: '6px 14px',
-              borderRadius: '100px',
-              boxShadow: '0 2px 6px rgba(217, 119, 6, 0.22)',
+              borderRadius: 8,
               cursor: viaStage === 'idle' ? 'pointer' : 'default',
               fontSize: 12.5,
-              transition: 'transform 0.1s, box-shadow 0.1s, background 0.2s',
+              transition: 'transform 0.1s, opacity 0.1s',
               userSelect: 'none',
-              minWidth: 108,
-              justifyContent: 'center'
+              minWidth: 100,
+              justifyContent: 'center',
+              opacity: viaStage === 'idle' ? 1 : 0.7
             }}
-            onMouseEnter={e => { if (viaStage === 'idle') e.currentTarget.style.transform = 'scale(1.02)' }}
-            onMouseLeave={e => { if (viaStage === 'idle') e.currentTarget.style.transform = 'scale(1)' }}
+            onMouseEnter={e => { if (viaStage === 'idle') e.currentTarget.style.transform = 'translateY(-1px)' }}
+            onMouseLeave={e => { if (viaStage === 'idle') e.currentTarget.style.transform = 'translateY(0)' }}
           >
             {viaStage === 'calling' ? (
               <>

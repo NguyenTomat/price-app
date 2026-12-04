@@ -1814,6 +1814,19 @@ export default function PumpLabelPage() {
     if (document.fonts?.ready) {
       await document.fonts.ready
     }
+    const origImgs = Array.from(node.querySelectorAll('img'))
+    const fittedSizes = origImgs.map(img => {
+      const boxW = img.offsetWidth
+      const boxH = img.offsetHeight
+      const natW = img.naturalWidth
+      const natH = img.naturalHeight
+      if (!boxW || !boxH || !natW || !natH) return null
+      const fit = Math.min(boxW / natW, boxH / natH)
+      return {
+        w: Math.round(natW * fit * 100) / 100,
+        h: Math.round(natH * fit * 100) / 100
+      }
+    })
     return await html2canvas(node, {
       scale: 3,
       useCORS: true,
@@ -1824,6 +1837,19 @@ export default function PumpLabelPage() {
       onclone: (clonedDoc) => {
         const clonedScaler = clonedDoc.querySelector('.pl-sheet-scaler')
         if (clonedScaler) clonedScaler.style.transform = 'none'
+        const clonedSheet = clonedDoc.querySelector(`[data-pl-sheet-id="${currentSheet.id}"]`)
+        if (clonedSheet) {
+          const clonedImgs = Array.from(clonedSheet.querySelectorAll('img'))
+          clonedImgs.forEach((clonedImg, idx) => {
+            const fit = fittedSizes[idx]
+            if (!fit) return
+            clonedImg.style.width = `${fit.w}px`
+            clonedImg.style.height = `${fit.h}px`
+            clonedImg.style.maxWidth = 'none'
+            clonedImg.style.maxHeight = 'none'
+            clonedImg.style.objectFit = 'fill'
+          })
+        }
       }
     })
   }
@@ -2653,6 +2679,7 @@ export default function PumpLabelPage() {
             {sheets.map((sheet, sIdx) => (
               <div
                 key={sheet.id}
+                data-pl-sheet-id={sheet.id}
                 ref={el => { sheetRefs.current[sheet.id] = el }}
                 className={`pl-a4-sheet layout-${layoutMode} orient-${orientation}`}
                 style={{

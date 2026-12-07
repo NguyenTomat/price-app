@@ -1877,3 +1877,238 @@ export const deleteTechnicalDossier = async (dossier) => {
   await deleteDoc(doc(db, 'technical_dossiers', dossier.id))
 }
 
+// ── PUMP LABEL STUDIO CLOUD (Mẫu tem & Kho nền chung cả team - Siêu nhẹ ~3KB/mẫu) ──
+
+const compressDataUrlImage = (src, { maxDim = 1100, quality = 0.82, keepAlpha = false } = {}) =>
+  new Promise((resolve) => {
+    if (!src || !src.startsWith('data:image/')) return resolve(src)
+    const img = new Image()
+    img.onload = () => {
+      try {
+        let w = img.naturalWidth || img.width
+        let h = img.naturalHeight || img.height
+        if (!w || !h) return resolve(src)
+        if (Math.max(w, h) > maxDim) {
+          const r = maxDim / Math.max(w, h)
+          w = Math.max(1, Math.round(w * r))
+          h = Math.max(1, Math.round(h * r))
+        }
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        const isPngOrWebp = /^data:image\/(png|webp)/i.test(src)
+        const preserveAlpha = keepAlpha || isPngOrWebp
+        if (!preserveAlpha) {
+          ctx.fillStyle = '#ffffff'
+          ctx.fillRect(0, 0, w, h)
+        }
+        ctx.drawImage(img, 0, 0, w, h)
+        const mime = preserveAlpha ? 'image/webp' : 'image/jpeg'
+        let out = canvas.toDataURL(mime, quality)
+        if (out.length > src.length && src.length < 180000) out = src
+        resolve(out)
+      } catch {
+        resolve(src)
+      }
+    }
+    img.onerror = () => resolve(src)
+    img.src = src
+  })
+
+const labelDataUrlToBlob = async (dataUrl) => {
+  const res = await fetch(dataUrl)
+  return await res.blob()
+}
+
+export const uploadPumpLabelAsset = async (dataUrl, kind = 'img', opts = {}) => {
+  if (!dataUrl || !dataUrl.startsWith('data:image/')) return dataUrl
+  const compressed = await compressDataUrlImage(dataUrl, opts)
+  try {
+    const blob = await labelDataUrlToBlob(compressed)
+    const ext = blob.type.includes('png') ? 'png' : blob.type.includes('webp') ? 'webp' : 'jpg'
+    const rand = Math.random().toString(36).slice(2, 7)
+    const storageRef = ref(storage, `catalogs/pump_label_${kind}_${Date.now()}_${rand}.${ext}`)
+    const snap = await uploadBytes(storageRef, blob, { contentType: blob.type })
+    return await getDownloadURL(snap.ref)
+  } catch (err) {
+    console.warn('uploadPumpLabelAsset Storage fallback to compressed inline:', err)
+    return await compressDataUrlImage(compressed, { maxDim: 720, quality: 0.72, keepAlpha: opts.keepAlpha })
+  }
+}
+
+// Sanitize a label object before saving to Firestore so embedded base64 images become tiny Storage URLs
+export const slimLabelForCloud = async (label) => {
+  if (!label || typeof label !== 'object') return label
+  const copy = JSON.parse(JSON.stringify(label))
+
+  if (copy.imageSrc && copy.imageSrc.startsWith('data:image/')) {
+    copy.imageSrc = await uploadPumpLabelAsset(copy.imageSrc, 'pump', { maxDim: 1000, quality: 0.82, keepAlpha: true })
+  }
+  if (copy.headerLogoSrc && copy.headerLogoSrc.startsWith('data:image/')) {
+    copy.headerLogoSrc = await uploadPumpLabelAsset(copy.headerLogoSrc, 'logo', { maxDim: 900, quality: 0.88, keepAlpha: true })
+  }
+  if (copy.cardBgImage && copy.cardBgImage.startsWith('data:image/')) {
+    copy.cardBgImage = await uploadPumpLabelAsset(copy.cardBgImage, 'bg', { maxDim: 1200, quality: 0.82, keepAlpha: false })
+  }
+  if (Array.isArray(copy.customElements)) {
+    for (let i = 0; i < copy.customElements.length; i++) {
+      const el = copy.customElements[i]
+      if (el?.type === 'image' && el.src && el.src.startsWith('data:image/')) {
+        el.src = await uploadPumpLabelAsset(el.src, 'layer', { maxDim: 800, quality: 0.84, keepAlpha: true })
+      }
+    }
+  }
+  // Drop transient catalogGallery cache if huge
+  if (Array.isArray(copy.catalogGallery) && copy.catalogGallery.length > 6) {
+    copy.catalogGallery = copy.catalogGallery.slice(0, 6)
+  }
+  return copy
+}
+
+const CLOUD_MANIFEST_PATH = 'catalogs/pump_labels_cloud_manifest_v1.json'
+
+const readStorageManifest = async () => {
+  try {
+    const mRef = ref(storage, CLOUD_MANIFEST_PATH)
+    const url = await getDownloadURL(mRef)
+    const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`)
+    if (!res.ok) return { templates: [], backgrounds: [] }
+    const data = await res.json()
+    return {
+      templates: Array.isArray(data?.templates) ? data.templates : [],
+      backgrounds: Array.isArray(data?.backgrounds) ? data.backgrounds : []
+    }
+  } catch {
+    return { templates: [], backgrounds: [] }
+  }
+}
+
+const writeStorageManifest = async (manifest) => {
+  const mRef = ref(storage, CLOUD_MANIFEST_PATH)
+  const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' })
+  await uploadBytes(mRef, blob, { contentType: 'application/json', cacheControl: 'no-cache, max-age=0' })
+}
+
+export const subscribePumpLabelTemplates = (cb, onError) => {
+  let fallbackTimer = null
+  const q = query(collection(db, 'pump_label_templates'), orderBy('updatedAt', 'desc'))
+  const unsub = onSnapshot(
+    q,
+    (snap) => {
+      cb(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+    },
+    async (err) => {
+      console.warn('subscribePumpLabelTemplates using Storage manifest fallback:', err?.code || err)
+      const load = async () => {
+        const m = await readStorageManifest()
+        cb(m.templates.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)))
+      }
+      await load()
+      fallbackTimer = setInterval(load, 15000)
+      if (onError) onError(err)
+    }
+  )
+  return () => {
+    unsub()
+    if (fallbackTimer) clearInterval(fallbackTimer)
+  }
+}
+
+export const savePumpLabelTemplateCloud = async ({ id, name, category = 'Chung', label, user }) => {
+  const slimmed = await slimLabelForCloud(label)
+  const docId = id || `tpl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+  const approxBytes = new Blob([JSON.stringify(slimmed)]).size
+  const payload = {
+    name: (name || 'Mẫu tem mới').trim(),
+    category: (category || 'Chung').trim(),
+    label: slimmed,
+    sizeBytes: approxBytes,
+    updatedAt: Date.now(),
+    createdByUid: user?.uid || '',
+    createdByName: user?.displayName || user?.email?.split('@')[0] || 'Thành viên T&T'
+  }
+  try {
+    await setDoc(doc(db, 'pump_label_templates', docId), payload, { merge: true })
+  } catch (err) {
+    console.warn('Firestore savePumpLabelTemplateCloud fallback to Storage manifest:', err?.code)
+    const m = await readStorageManifest()
+    const next = [{ id: docId, ...payload }, ...m.templates.filter((t) => t.id !== docId)]
+    await writeStorageManifest({ ...m, templates: next })
+  }
+  return { id: docId, ...payload }
+}
+
+export const deletePumpLabelTemplateCloud = async (id) => {
+  if (!id) return
+  try {
+    await deleteDoc(doc(db, 'pump_label_templates', id))
+  } catch {
+    const m = await readStorageManifest()
+    await writeStorageManifest({ ...m, templates: m.templates.filter((t) => t.id !== id) })
+  }
+}
+
+export const subscribePumpLabelBackgrounds = (cb, onError) => {
+  let fallbackTimer = null
+  const q = query(collection(db, 'pump_label_backgrounds'), orderBy('createdAt', 'desc'))
+  const unsub = onSnapshot(
+    q,
+    (snap) => {
+      cb(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+    },
+    async (err) => {
+      console.warn('subscribePumpLabelBackgrounds using Storage manifest fallback:', err?.code || err)
+      const load = async () => {
+        const m = await readStorageManifest()
+        cb(m.backgrounds.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)))
+      }
+      await load()
+      fallbackTimer = setInterval(load, 15000)
+      if (onError) onError(err)
+    }
+  )
+  return () => {
+    unsub()
+    if (fallbackTimer) clearInterval(fallbackTimer)
+  }
+}
+
+export const uploadSharedLabelBackground = async ({ fileOrDataUrl, name, user }) => {
+  let dataUrl = fileOrDataUrl
+  if (typeof fileOrDataUrl !== 'string') {
+    dataUrl = await fileToBase64(fileOrDataUrl)
+  }
+  const url = await uploadPumpLabelAsset(dataUrl, 'sharedbg', { maxDim: 1300, quality: 0.82, keepAlpha: false })
+  const bgId = `bg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+  const payload = {
+    name: (name || 'Ảnh nền mới').trim(),
+    url,
+    createdAt: Date.now(),
+    uploadedByUid: user?.uid || '',
+    uploadedByName: user?.displayName || user?.email?.split('@')[0] || 'Thành viên T&T'
+  }
+  try {
+    await setDoc(doc(db, 'pump_label_backgrounds', bgId), payload)
+  } catch (err) {
+    console.warn('Firestore uploadSharedLabelBackground fallback to Storage manifest:', err?.code)
+    const m = await readStorageManifest()
+    await writeStorageManifest({ ...m, backgrounds: [{ id: bgId, ...payload }, ...m.backgrounds] })
+  }
+  return { id: bgId, ...payload }
+}
+
+export const deleteSharedLabelBackground = async (bg) => {
+  if (!bg?.id) return
+  if (bg.url && bg.url.includes('firebasestorage')) {
+    try { await deleteObject(ref(storage, bg.url)) } catch {}
+  }
+  try {
+    await deleteDoc(doc(db, 'pump_label_backgrounds', bg.id))
+  } catch {
+    const m = await readStorageManifest()
+    await writeStorageManifest({ ...m, backgrounds: m.backgrounds.filter((b) => b.id !== bg.id) })
+  }
+}
+
+

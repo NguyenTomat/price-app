@@ -9,7 +9,8 @@ import {
   solveProjectRequirements,
   analyzeProductDetails,
   SAMPLE_PROJECT_1_TEXT,
-  SAMPLE_PROJECT_2_TEXT
+  SAMPLE_PROJECT_2_TEXT,
+  SAMPLE_PROJECT_3_TEXT
 } from '../utils/pumpSolver'
 import ExcelJS from 'exceljs'
 
@@ -23,6 +24,7 @@ const getProductImage = (p) => {
   if (Array.isArray(p.webImages) && p.webImages.length > 0 && p.webImages[0]) return p.webImages[0]
   if (Array.isArray(p.images) && p.images.length > 0 && p.images[0]) return p.images[0]
   if (typeof p.imageUrl === 'string' && p.imageUrl && p.imageUrl !== '/logo.png') return p.imageUrl
+  if (p.isBlower || /thổi khí|quạt sò|roots blower|gb\s*\d|rl[-_\s]*\d/i.test(p.name || '')) return '/pump_horizontal_blue.jpg'
   if (p.isSubmersible || /chìm|chim|wq|shm|dwmt/i.test(p.name || '')) return '/pump_submersible.jpg'
   return '/pump_vertical_cdlf.jpg'
 }
@@ -394,8 +396,8 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
       }
     }
 
-    // Fallback thông minh: nếu là ảnh 1 dùng mẫu 1 (6 cụm MEP), ảnh 2 dùng mẫu 2 (3 cụm bể chứa/tưới/tăng áp)
-    return index % 2 === 0 ? SAMPLE_PROJECT_1_TEXT : SAMPLE_PROJECT_2_TEXT
+    // Fallback thông minh: nếu là ảnh 1 dùng mẫu 1 (6 cụm MEP), ảnh 2 dùng mẫu 2 (3 cụm bể chứa/tưới/tăng áp), ảnh 3 dùng mẫu 3 (xử lý nước thải & thổi khí sò)
+    return index % 3 === 0 ? SAMPLE_PROJECT_1_TEXT : index % 3 === 1 ? SAMPLE_PROJECT_2_TEXT : SAMPLE_PROJECT_3_TEXT
   }
 
   // Execute solving multiple requirement images together
@@ -794,15 +796,15 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
       // ── COLS: 9 cột (bỏ Đơn giá & Thành tiền) ─────────────────
       // A=STT B=HạngMục C=ChủngLoại D=Q&H E=Model F=ThôngSốKT G=ĐộKhớp H=SL I=PhụKiện
       ws.columns = [
-        { key: 'stt',        width: 5  },
-        { key: 'req_title',  width: 30 },
-        { key: 'mount_type', width: 14 },
-        { key: 'req_specs',  width: 24 },
-        { key: 'model_name', width: 26 },
-        { key: 'model_specs',width: 28 },
-        { key: 'accuracy',   width: 11 },
-        { key: 'qty',        width: 7  },
-        { key: 'notes',      width: 42 },
+        { key: 'stt',         width: 6  },
+        { key: 'req_title',   width: 32 },
+        { key: 'mount_type',  width: 18 },
+        { key: 'req_specs',   width: 26 },
+        { key: 'model_name',  width: 28 },
+        { key: 'model_specs', width: 34 },
+        { key: 'accuracy',    width: 12 },
+        { key: 'qty',         width: 8  },
+        { key: 'notes',       width: 44 },
       ]
       const NCOLS = 9
 

@@ -42,6 +42,7 @@ import {
   Layers,
   X,
   Lightbulb,
+  SlidersHorizontal,
 } from '../components/LucideIcons'
 
 const STORAGE_KEY_SAVED = 'tt_pump_labels_saved_v2'
@@ -1421,7 +1422,8 @@ export default function PumpLabelPage() {
 
   // Studio UI State
   const [toolTab, setToolTab] = useState('templates') // 'templates' | 'catalog' | 'text' | 'elements' | 'bg' | 'uploads' | 'layers'
-  const [drawerCollapsed, setDrawerCollapsed] = useState(false)
+  const [drawerCollapsed, setDrawerCollapsed] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 860 : false))
+  const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false)
   const [selectedPart, setSelectedPart] = useState(null) // null | { sheetIdx, slotIdx, part }
   const [snapEnabled, setSnapEnabled] = useState(true)
 
@@ -2270,8 +2272,8 @@ export default function PumpLabelPage() {
       )}
 
       {/* Main 4-Zone Canva Studio */}
-      <div className={`pl-studio ${drawerCollapsed ? 'drawer-collapsed' : ''}`}>
-        {/* 1. LEFT ICON RAIL */}
+      <div className={`pl-studio ${drawerCollapsed ? 'drawer-collapsed' : ''} ${!mobileInspectorOpen ? 'mobile-inspector-hidden' : ''}`}>
+        {/* 1. LEFT ICON RAIL (Canva Mobile Bottom Tool Rail) */}
         <div className="pl-rail pl-no-print">
           {RAIL_TABS.map((t) => {
             const TabIcon = t.Icon
@@ -2281,6 +2283,7 @@ export default function PumpLabelPage() {
                 type="button"
                 className={`pl-rail-btn ${!drawerCollapsed && toolTab === t.id ? 'active' : ''}`}
                 onClick={() => {
+                  setMobileInspectorOpen(false)
                   if (toolTab === t.id && !drawerCollapsed) {
                     setDrawerCollapsed(true)
                   } else {
@@ -2294,10 +2297,32 @@ export default function PumpLabelPage() {
               </button>
             )
           })}
+          {isMobile && (
+            <button
+              type="button"
+              className={`pl-rail-btn ${mobileInspectorOpen ? 'active' : ''}`}
+              onClick={() => {
+                setDrawerCollapsed(true)
+                setMobileInspectorOpen((v) => !v)
+              }}
+            >
+              <SlidersHorizontal size={17} strokeWidth={1.9} />
+              <span>Thuộc tính</span>
+            </button>
+          )}
         </div>
 
-        {/* 2. LEFT RESOURCE DRAWER */}
+        {/* 2. LEFT RESOURCE DRAWER (Bottom Sheet on Mobile) */}
         <div className="pl-drawer pl-no-print">
+          {isMobile && (
+            <div className="pl-mobile-sheet-head">
+              <strong style={{ fontSize: 13 }}>{RAIL_TABS.find((t) => t.id === toolTab)?.label || 'Công cụ'}</strong>
+              <button type="button" className="btn xs ghost" onClick={() => setDrawerCollapsed(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <X size={15} />
+                <span>Đóng</span>
+              </button>
+            </div>
+          )}
           {/* TAB: TEMPLATES & A4 */}
           {toolTab === 'templates' && (
             <>
@@ -3310,19 +3335,32 @@ export default function PumpLabelPage() {
 
             <span style={{ color: 'var(--border2)' }}>|</span>
 
-            <button type="button" className="btn xs ghost" onClick={() => setPreviewZoom((z) => Math.max(0.38, Number((z - 0.07).toFixed(2))))}>➖</button>
+            <button type="button" className="btn xs ghost" onClick={() => setPreviewZoom((z) => Math.max(0.32, Number((z - 0.07).toFixed(2))))}>−</button>
             <span style={{ minWidth: 36, textAlign: 'center', fontWeight: 700 }}>{Math.round(previewZoom * 100)}%</span>
             <input
               type="range"
-              min={0.38}
+              min={0.32}
               max={1.15}
               step={0.02}
               value={previewZoom}
               onChange={(e) => setPreviewZoom(Number(e.target.value))}
-              style={{ width: 80 }}
+              style={{ width: isMobile ? 64 : 80 }}
             />
-            <button type="button" className="btn xs ghost" onClick={() => setPreviewZoom((z) => Math.min(1.15, Number((z + 0.07).toFixed(2))))}>➕</button>
-            <button type="button" className="btn xs" onClick={() => setPreviewZoom(orientation === 'landscape' ? 0.54 : 0.65)}>Vừa khung</button>
+            <button type="button" className="btn xs ghost" onClick={() => setPreviewZoom((z) => Math.min(1.15, Number((z + 0.07).toFixed(2))))}>+</button>
+            <button
+              type="button"
+              className="btn xs"
+              onClick={() => {
+                if (isMobile) {
+                  const baseW = orientation === 'landscape' ? 1122 : 794
+                  setPreviewZoom(Math.max(0.32, Math.min(0.48, Number(((window.innerWidth - 36) / baseW).toFixed(2)))))
+                } else {
+                  setPreviewZoom(orientation === 'landscape' ? 0.54 : 0.65)
+                }
+              }}
+            >
+              Vừa khung
+            </button>
 
             <span style={{ color: 'var(--border2)' }}>|</span>
 
@@ -3417,6 +3455,10 @@ export default function PumpLabelPage() {
                         setActiveSheetIdx(sIdx)
                         if (!cloneMode) setActiveSlotIdx(slotIdx)
                         setSelectedPart(part ? { sheetIdx: sIdx, slotIdx, part } : null)
+                        if (isMobile && part) {
+                          setDrawerCollapsed(true)
+                          setMobileInspectorOpen(true)
+                        }
                       }}
                       onBeginDrag={handleBeginDrag}
                       onLiveUpdateLabel={(patch) => updateLabelLiveAt(sIdx, targetSlot, patch)}
@@ -3435,6 +3477,15 @@ export default function PumpLabelPage() {
 
         {/* 4. RIGHT CONTEXTUAL INSPECTOR PANEL */}
         <div className="pl-inspector pl-no-print">
+          {isMobile && (
+            <div className="pl-mobile-sheet-head">
+              <strong style={{ fontSize: 13 }}>{activePartName ? 'Chỉnh phần tử' : 'Thuộc tính tem'}</strong>
+              <button type="button" className="btn xs ghost" onClick={() => setMobileInspectorOpen(false)} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <X size={15} />
+                <span>Đóng</span>
+              </button>
+            </div>
+          )}
           {/* CASE A: NOTHING SELECTED -> GLOBAL CARD INSPECTOR */}
           {!activePartName && (
             <>

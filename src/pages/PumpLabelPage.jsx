@@ -1424,6 +1424,7 @@ export default function PumpLabelPage() {
   const [toolTab, setToolTab] = useState('templates') // 'templates' | 'catalog' | 'text' | 'elements' | 'bg' | 'uploads' | 'layers'
   const [drawerCollapsed, setDrawerCollapsed] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 860 : false))
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false)
+  const [mobileRailHidden, setMobileRailHidden] = useState(false)
   const [selectedPart, setSelectedPart] = useState(null) // null | { sheetIdx, slotIdx, part }
   const [snapEnabled, setSnapEnabled] = useState(true)
 
@@ -2272,9 +2273,35 @@ export default function PumpLabelPage() {
       )}
 
       {/* Main 4-Zone Canva Studio */}
-      <div className={`pl-studio ${drawerCollapsed ? 'drawer-collapsed' : ''} ${!mobileInspectorOpen ? 'mobile-inspector-hidden' : ''}`}>
+      <div className={`pl-studio ${drawerCollapsed ? 'drawer-collapsed' : ''} ${!mobileInspectorOpen ? 'mobile-inspector-hidden' : ''} ${mobileRailHidden ? 'mobile-rail-hidden' : ''}`}>
+        {isMobile && mobileRailHidden && (
+          <button
+            type="button"
+            className="pl-mobile-fab pl-no-print"
+            onClick={() => setMobileRailHidden(false)}
+          >
+            <SlidersHorizontal size={15} />
+            <span>Công cụ sửa</span>
+          </button>
+        )}
         {/* 1. LEFT ICON RAIL (Canva Mobile Bottom Tool Rail) */}
         <div className="pl-rail pl-no-print">
+          {isMobile && (
+            <button
+              type="button"
+              className="pl-rail-btn"
+              onClick={() => {
+                setDrawerCollapsed(true)
+                setMobileInspectorOpen(false)
+                setMobileRailHidden(true)
+              }}
+              title="Tạm ẩn thanh công cụ để xem rộng"
+              style={{ color: 'var(--text3)' }}
+            >
+              <X size={17} strokeWidth={2.1} />
+              <span>Ẩn thanh</span>
+            </button>
+          )}
           {RAIL_TABS.map((t) => {
             const TabIcon = t.Icon
             return (

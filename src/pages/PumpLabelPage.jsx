@@ -26,6 +26,23 @@ import {
   FreeCanvasElement
 } from './pumpLabelElements'
 import './pumpLabel.css'
+import {
+  Tag,
+  Undo2,
+  Redo2,
+  Save,
+  Copy,
+  ImageIcon,
+  Printer,
+  Grid3x3,
+  Search,
+  Type,
+  Sparkles,
+  Palette,
+  Layers,
+  X,
+  Lightbulb,
+} from '../components/LucideIcons'
 
 const STORAGE_KEY_SAVED = 'tt_pump_labels_saved_v2'
 const STORAGE_KEY_DRAFT = 'tt_pump_labels_draft_v2'
@@ -1435,8 +1452,20 @@ export default function PumpLabelPage() {
   const [cloneMode, setCloneMode] = useState(true)
   const [showCutLines, setShowCutLines] = useState(true)
   const [showCardBorder, setShowCardBorder] = useState(false)
-  const [previewZoom, setPreviewZoom] = useState(0.65)
+  const [previewZoom, setPreviewZoom] = useState(() => {
+    if (typeof window !== 'undefined' && window.innerWidth <= 860) {
+      return Math.max(0.32, Math.min(0.48, Number(((window.innerWidth - 36) / 794).toFixed(2))))
+    }
+    return 0.65
+  })
+  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 860 : false))
   const [exporting, setExporting] = useState(false)
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth <= 860)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   // Sheets & Undo/Redo stacks
   const [sheets, setSheets] = useState(() => {
@@ -2083,13 +2112,13 @@ export default function PumpLabelPage() {
   }
 
   const RAIL_TABS = [
-    { id: 'templates', icon: '📐', label: 'Mẫu & A4' },
-    { id: 'catalog', icon: '🔎', label: 'Bảng giá' },
-    { id: 'text', icon: '🔤', label: 'Chữ & Bảng' },
-    { id: 'elements', icon: '✨', label: 'Sticker & QR' },
-    { id: 'bg', icon: '🎨', label: `Nền (${CARD_BG_PRESETS.length})` },
-    { id: 'uploads', icon: '🖼️', label: 'Ảnh & Logo' },
-    { id: 'layers', icon: '📑', label: 'Lớp (Layer)' }
+    { id: 'templates', Icon: Grid3x3, label: 'Mẫu & A4' },
+    { id: 'catalog', Icon: Search, label: 'Bảng giá' },
+    { id: 'text', Icon: Type, label: 'Chữ & Bảng' },
+    { id: 'elements', Icon: Sparkles, label: 'Sticker & QR' },
+    { id: 'bg', Icon: Palette, label: `Nền (${CARD_BG_PRESETS.length})` },
+    { id: 'uploads', Icon: ImageIcon, label: 'Ảnh & Logo' },
+    { id: 'layers', Icon: Layers, label: 'Lớp' }
   ]
 
   return (
@@ -2106,37 +2135,61 @@ export default function PumpLabelPage() {
       {/* Top Canva Studio Toolbar */}
       <div className="pl-topbar pl-no-print">
         <div className="pl-topbar-brand">
-          <span style={{ fontSize: 22 }}>🏷️</span>
+          <div
+            style={{
+              width: isMobile ? 30 : 34,
+              height: isMobile ? 30 : 34,
+              borderRadius: 9,
+              background: 'var(--accent-s)',
+              color: 'var(--accent)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0
+            }}
+          >
+            <Tag size={isMobile ? 16 : 18} />
+          </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              <h2 style={{ margin: 0, fontSize: 15.5, fontWeight: 800 }}>Canva Studio Tem Bơm A4</h2>
-              <span className="pl-topbar-badge">PRO CLOUD</span>
+              <h2 style={{ margin: 0, fontSize: isMobile ? 14 : 15.5, fontWeight: 800 }}>
+                {isMobile ? 'Studio Tem A4' : 'Canva Studio Tem Bơm A4'}
+              </h2>
+              <span className="pl-topbar-badge">PRO</span>
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text2)' }}>
-              Kéo thả tự do mọi thành phần • 92+ nền Vector sắc nét • Phím mũi tên căn chỉnh 1px • Ctrl+V dán ảnh
-            </div>
+            {!isMobile && (
+              <div style={{ fontSize: 11, color: 'var(--text2)' }}>
+                Kéo thả tự do mọi thành phần • 92+ nền Vector sắc nét • Phím mũi tên căn chỉnh 1px • Ctrl+V dán ảnh
+              </div>
+            )}
           </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <button type="button" className="btn xs" disabled={historyPast.length === 0} onClick={handleUndo} title="Hoàn tác (Ctrl+Z)">
-            ↩️ Hoàn tác
+          <button type="button" className="btn xs" disabled={historyPast.length === 0} onClick={handleUndo} title="Hoàn tác (Ctrl+Z)" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <Undo2 size={14} />
+            {!isMobile && <span>Hoàn tác</span>}
           </button>
-          <button type="button" className="btn xs" disabled={historyFuture.length === 0} onClick={handleRedo} title="Làm lại (Ctrl+Y)">
-            ↪️ Làm lại
+          <button type="button" className="btn xs" disabled={historyFuture.length === 0} onClick={handleRedo} title="Làm lại (Ctrl+Y)" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <Redo2 size={14} />
+            {!isMobile && <span>Làm lại</span>}
           </button>
-          <span style={{ color: 'var(--border2)' }}>|</span>
-          <button type="button" className="btn sm" onClick={openSaveTemplateModal} style={{ fontWeight: 700 }}>
-            ☁️ Lưu Mẫu Chung ({cloudTemplates.length})
+          {!isMobile && <span style={{ color: 'var(--border2)' }}>|</span>}
+          <button type="button" className="btn sm" onClick={openSaveTemplateModal} style={{ fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <Save size={14} />
+            <span>{isMobile ? `Lưu (${cloudTemplates.length})` : `Lưu Mẫu Chung (${cloudTemplates.length})`}</span>
           </button>
-          <button type="button" className="btn sm" onClick={handleCopyPng} disabled={exporting}>
-            📋 {exporting ? 'Đang xử lý...' : 'Copy Ảnh Zalo'}
+          <button type="button" className="btn sm" onClick={handleCopyPng} disabled={exporting} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <Copy size={14} />
+            <span>{exporting ? 'Đang xử lý...' : isMobile ? 'Zalo' : 'Copy Ảnh Zalo'}</span>
           </button>
-          <button type="button" className="btn sm" onClick={handleDownloadPng} disabled={exporting}>
-            🖼️ Tải PNG A4
+          <button type="button" className="btn sm" onClick={handleDownloadPng} disabled={exporting} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <ImageIcon size={14} />
+            <span>{isMobile ? 'PNG' : 'Tải PNG A4'}</span>
           </button>
-          <button type="button" className="btn primary sm" onClick={() => window.print()}>
-            🖨️ In / Xuất PDF A4
+          <button type="button" className="btn primary sm" onClick={() => window.print()} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <Printer size={14} />
+            <span>{isMobile ? 'In PDF' : 'In / Xuất PDF A4'}</span>
           </button>
         </div>
       </div>
@@ -2220,24 +2273,27 @@ export default function PumpLabelPage() {
       <div className={`pl-studio ${drawerCollapsed ? 'drawer-collapsed' : ''}`}>
         {/* 1. LEFT ICON RAIL */}
         <div className="pl-rail pl-no-print">
-          {RAIL_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={`pl-rail-btn ${!drawerCollapsed && toolTab === t.id ? 'active' : ''}`}
-              onClick={() => {
-                if (toolTab === t.id && !drawerCollapsed) {
-                  setDrawerCollapsed(true)
-                } else {
-                  setToolTab(t.id)
-                  setDrawerCollapsed(false)
-                }
-              }}
-            >
-              <span style={{ fontSize: 18 }}>{t.icon}</span>
-              <span>{t.label}</span>
-            </button>
-          ))}
+          {RAIL_TABS.map((t) => {
+            const TabIcon = t.Icon
+            return (
+              <button
+                key={t.id}
+                type="button"
+                className={`pl-rail-btn ${!drawerCollapsed && toolTab === t.id ? 'active' : ''}`}
+                onClick={() => {
+                  if (toolTab === t.id && !drawerCollapsed) {
+                    setDrawerCollapsed(true)
+                  } else {
+                    setToolTab(t.id)
+                    setDrawerCollapsed(false)
+                  }
+                }}
+              >
+                <TabIcon size={17} strokeWidth={1.9} />
+                <span>{t.label}</span>
+              </button>
+            )
+          })}
         </div>
 
         {/* 2. LEFT RESOURCE DRAWER */}

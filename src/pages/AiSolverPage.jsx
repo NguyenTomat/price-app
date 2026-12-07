@@ -5,6 +5,23 @@ import { useToast } from '../components/Toast'
 import UserAvatar from '../components/UserAvatar'
 import { copyImageToClipboard, downloadImage } from '../utils/imageClipboard'
 import {
+  Camera,
+  Lightbulb,
+  Trash2,
+  Plus,
+  History,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ChevronDown,
+  ChevronUp,
+  X,
+  ZoomIn,
+  Zap,
+  Copy,
+  MessageSquare,
+  ImageIcon,
+} from '../components/LucideIcons'
+import {
   parseRequirementRow,
   solveProjectRequirements,
   analyzeProductDetails,
@@ -75,6 +92,14 @@ export default function AiSolverPage({ setPage }) {
   })
   const [currentSessionId, setCurrentSessionId] = useState(() => `sess_${Date.now()}`)
   const [showSessionMenu, setShowSessionMenu] = useState(false)
+  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 768 : false))
+  const [mobileTab, setMobileTab] = useState('chat')
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth <= 768)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   // ── CHAT ENGINE STATES (ChatGPT / Gemini style) ─────────────────────────
   const [chatMessages, setChatMessages] = useState([
@@ -1045,22 +1070,24 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
       {/* ── TOP HEADER ── */}
       <header
         style={{
-          height: 52,
+          minHeight: isMobile ? 48 : 52,
+          height: isMobile ? 'auto' : 52,
           background: 'var(--surface)',
           borderBottom: '1px solid var(--border)',
-          padding: '0 20px',
+          padding: isMobile ? '8px 12px' : '0 20px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: 8,
           flexShrink: 0,
           zIndex: 10
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
           <div
             style={{
-              width: 32,
-              height: 32,
+              width: isMobile ? 28 : 32,
+              height: isMobile ? 28 : 32,
               borderRadius: 8,
               background: 'var(--accent)',
               color: '#fff',
@@ -1068,46 +1095,63 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
               alignItems: 'center',
               justifyContent: 'center',
               fontWeight: 700,
-              fontSize: 13
+              fontSize: isMobile ? 11 : 13,
+              flexShrink: 0
             }}
           >
             T&T
           </div>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
-                Trợ Lý Kỹ Thuật & Bóc Tách Máy Bơm
-              </span>
               <span
                 style={{
-                  fontSize: 11,
-                  fontWeight: 600,
-                  background: 'var(--surface2)',
-                  color: 'var(--accent)',
-                  padding: '2px 8px',
-                  borderRadius: 12,
-                  border: '1px solid var(--border)'
+                  fontSize: isMobile ? 13 : 14,
+                  fontWeight: 700,
+                  color: 'var(--text)',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
                 }}
               >
-                ChatGPT / Gemini
+                {isMobile ? 'Trợ Lý Kỹ Thuật T&T' : 'Trợ Lý Kỹ Thuật & Bóc Tách Máy Bơm'}
               </span>
+              {!isMobile && (
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    background: 'var(--surface2)',
+                    color: 'var(--accent)',
+                    padding: '2px 8px',
+                    borderRadius: 12,
+                    border: '1px solid var(--border)'
+                  }}
+                >
+                  AI Kỹ thuật
+                </span>
+              )}
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text3)' }}>
-              Phân loại 100% Bơm Cạn vs Bơm Chìm • Thêm nhiều ảnh cùng lúc
-            </div>
+            {!isMobile && (
+              <div style={{ fontSize: 11, color: 'var(--text3)' }}>
+                Phân loại 100% Bơm Cạn vs Bơm Chìm • Thêm nhiều ảnh cùng lúc
+              </div>
+            )}
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {/* Toggle side panel */}
-          <button
-            className="btn sm"
-            onClick={() => setShowSidePanel(!showSidePanel)}
-            title="Ẩn hoặc hiện bảng ảnh yêu cầu"
-            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-          >
-            <span>{showSidePanel ? '◀ Ẩn ảnh yêu cầu' : '▶ Hiện ảnh yêu cầu'}</span>
-          </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          {/* Toggle side panel (desktop only) */}
+          {!isMobile && (
+            <button
+              className="btn sm"
+              onClick={() => setShowSidePanel(!showSidePanel)}
+              title="Ẩn hoặc hiện bảng ảnh yêu cầu"
+              style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+            >
+              {showSidePanel ? <PanelLeftClose size={15} /> : <PanelLeftOpen size={15} />}
+              <span>{showSidePanel ? 'Ẩn ảnh yêu cầu' : 'Hiện ảnh yêu cầu'}</span>
+            </button>
+          )}
 
           {/* Lịch sử chat dropdown */}
           <div style={{ position: 'relative' }}>
@@ -1115,10 +1159,11 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
               className="btn sm"
               onClick={() => setShowSessionMenu(!showSessionMenu)}
               title="Xem danh sách các cuộc trò chuyện trước đây"
-              style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+              style={{ display: 'flex', alignItems: 'center', gap: 5, padding: isMobile ? '6px 9px' : undefined }}
             >
-              <span>💬 Lịch sử ({chatSessions.length})</span>
-              <span>{showSessionMenu ? '▴' : '▾'}</span>
+              <History size={15} />
+              <span>{isMobile ? `(${chatSessions.length})` : `Lịch sử (${chatSessions.length})`}</span>
+              {showSessionMenu ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
             </button>
 
             {showSessionMenu && (
@@ -1202,26 +1247,89 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
           {/* New Chat Button */}
           <button
             className="btn sm primary"
-            onClick={handleCreateNewChat}
+            onClick={() => {
+              handleCreateNewChat()
+              if (isMobile) setMobileTab('chat')
+            }}
             title="Bắt đầu cuộc trò chuyện mới"
-            style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}
+            style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 600, padding: isMobile ? '6px 10px' : undefined }}
           >
-            <span>➕ Tạo chat mới</span>
+            <Plus size={15} />
+            <span>{isMobile ? 'Mới' : 'Tạo chat mới'}</span>
           </button>
         </div>
       </header>
 
+      {/* Mobile Tab Switcher (Chat AI vs Ảnh yêu cầu) */}
+      {isMobile && (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: 6,
+            padding: '8px 12px',
+            background: 'var(--surface)',
+            borderBottom: '1px solid var(--border)',
+            flexShrink: 0
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setMobileTab('chat')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              padding: '8px 10px',
+              borderRadius: 8,
+              border: '1px solid ' + (mobileTab === 'chat' ? 'var(--accent)' : 'var(--border)'),
+              background: mobileTab === 'chat' ? 'var(--accent-s)' : 'var(--surface2)',
+              color: mobileTab === 'chat' ? 'var(--accent)' : 'var(--text2)',
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: 'pointer'
+            }}
+          >
+            <MessageSquare size={15} />
+            <span>Chat AI</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab('images')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              padding: '8px 10px',
+              borderRadius: 8,
+              border: '1px solid ' + (mobileTab === 'images' ? 'var(--accent)' : 'var(--border)'),
+              background: mobileTab === 'images' ? 'var(--accent-s)' : 'var(--surface2)',
+              color: mobileTab === 'images' ? 'var(--accent)' : 'var(--text2)',
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: 'pointer'
+            }}
+          >
+            <ImageIcon size={15} />
+            <span>Ảnh yêu cầu ({reqImages.length})</span>
+          </button>
+        </div>
+      )}
+
       {/* ── MAIN WORKSPACE (Side panel: Multi-Image Showcase + Right panel: Chat) ── */}
-      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+      <div style={{ flex: 1, display: 'flex', overflow: 'hidden', minWidth: 0 }}>
         {/* ── LEFT PANE: TỔ HỢP ẢNH YÊU CẦU CỦA KHÁCH ── */}
-        {showSidePanel && (
+        {(isMobile ? mobileTab === 'images' : showSidePanel) && (
           <aside
             style={{
-              width: 400,
-              minWidth: 340,
-              maxWidth: 460,
+              width: isMobile ? '100%' : 400,
+              minWidth: isMobile ? 0 : 340,
+              maxWidth: isMobile ? '100%' : 460,
+              flex: isMobile ? 1 : '0 0 auto',
               background: 'var(--surface)',
-              borderRight: '1px solid var(--border)',
+              borderRight: isMobile ? 'none' : '1px solid var(--border)',
               display: 'flex',
               flexDirection: 'column',
               flexShrink: 0,
@@ -1462,10 +1570,15 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
                         fontSize: 11,
                         background: 'rgba(15, 23, 42, 0.75)',
                         color: '#fff',
-                        textAlign: 'center'
+                        textAlign: 'center',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6
                       }}
                     >
-                      🔍 Nhấn vào ảnh để phóng to xem rõ bảng số
+                      <ZoomIn size={13} />
+                      <span>Nhấn vào ảnh để phóng to xem rõ bảng số</span>
                     </div>
                   </div>
 
@@ -1503,7 +1616,8 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
                         }}
                         title="Gỡ ảnh này khỏi danh sách"
                       >
-                        🗑️ Gỡ ảnh này
+                        <Trash2 size={13} />
+                        <span>Gỡ ảnh này</span>
                       </button>
                     </div>
 
@@ -1515,7 +1629,10 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
                   {/* Master CTA: Solve ALL Selected Images */}
                   <button
                     className="btn primary"
-                    onClick={() => handleSolveImages(selectedReqImages)}
+                    onClick={() => {
+                      handleSolveImages(selectedReqImages)
+                      if (isMobile) setMobileTab('chat')
+                    }}
                     disabled={chatLoading || selectedReqImages.length === 0}
                     style={{
                       marginTop: 12,
@@ -1530,7 +1647,8 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
                       gap: 6
                     }}
                   >
-                    <span>⚡ Bóc tách & giải toán ({selectedReqImages.length} ảnh đã chọn)</span>
+                    <Zap size={15} />
+                    <span>Bóc tách & giải toán ({selectedReqImages.length} ảnh đã chọn)</span>
                   </button>
                 </>
               ) : (
@@ -1550,33 +1668,51 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
                     background: 'var(--surface)',
                     cursor: 'pointer',
                     color: 'var(--text2)',
-                    minHeight: 280
+                    minHeight: 240
                   }}
                 >
-                  <div style={{ fontSize: 40, marginBottom: 10 }}>📷</div>
+                  <div
+                    style={{
+                      width: 52,
+                      height: 52,
+                      borderRadius: 14,
+                      background: 'var(--surface2)',
+                      color: 'var(--accent)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      marginBottom: 12
+                    }}
+                  >
+                    <Camera size={26} strokeWidth={1.8} />
+                  </div>
                   <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text)', marginBottom: 4 }}>
                     Chưa có ảnh yêu cầu nào
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text3)', maxWidth: 260, marginBottom: 16, lineHeight: 1.5 }}>
                     Bấm vào đây để tải một hoặc nhiều ảnh từ máy, hoặc nhấn <strong>Ctrl + V</strong> để dán ảnh Zalo.
                   </div>
-                  <button className="btn primary" style={{ pointerEvents: 'none', fontSize: 12 }}>
-                    + Thêm ảnh yêu cầu
+                  <button className="btn primary" style={{ pointerEvents: 'none', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <Plus size={14} />
+                    <span>Thêm ảnh yêu cầu</span>
                   </button>
                 </div>
               )}
 
-              <div style={{ color: 'var(--text3)', fontSize: 11, marginTop: 8, textAlign: 'center' }}>
-                💡 Dán nhanh ảnh từ Zalo vào đây bằng <kbd style={{ background: 'var(--surface)', border: '1px solid var(--border)', padding: '2px 5px', borderRadius: 4, fontFamily: 'monospace' }}>Ctrl + V</kbd>
+              <div style={{ color: 'var(--text3)', fontSize: 11, marginTop: 8, textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+                <Lightbulb size={13} />
+                <span>Dán nhanh ảnh từ Zalo bằng <kbd style={{ background: 'var(--surface)', border: '1px solid var(--border)', padding: '2px 5px', borderRadius: 4, fontFamily: 'monospace' }}>Ctrl + V</kbd></span>
               </div>
             </div>
           </aside>
         )}
 
         {/* ── RIGHT PANE: CHAT CONVERSATION ── */}
+        {(!isMobile || mobileTab === 'chat') && (
         <main
           style={{
             flex: 1,
+            minWidth: 0,
             display: 'flex',
             flexDirection: 'column',
             height: '100%',
@@ -1590,10 +1726,10 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
             style={{
               flex: 1,
               overflowY: 'auto',
-              padding: '24px 28px',
+              padding: isMobile ? '14px 12px' : '24px 28px',
               display: 'flex',
               flexDirection: 'column',
-              gap: 20
+              gap: isMobile ? 14 : 20
             }}
           >
             {chatMessages.map(msg => {
@@ -2247,7 +2383,7 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
             style={{
               borderTop: '1px solid var(--border)',
               background: 'var(--surface)',
-              padding: '12px 24px',
+              padding: isMobile ? '10px 12px' : '12px 24px',
               flexShrink: 0,
               boxShadow: 'var(--shadow-md)'
             }}
@@ -2304,31 +2440,32 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
                   <button
                     className="btn xs"
                     onClick={() => handleSolveImages(selectedReqImages)}
-                    style={{ borderRadius: 12, fontWeight: 700 }}
+                    style={{ borderRadius: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}
                   >
-                    ⚡ Bóc tách tất cả ({selectedReqImages.length} ảnh)
+                    <Zap size={12} />
+                    <span>Bóc tách tất cả ({selectedReqImages.length} ảnh)</span>
                   </button>
                 )}
                 <button
                   className="btn xs"
                   onClick={() => handleSendMessage('Cho tôi xin ảnh thực tế và thông số con bơm CDLF 16-12')}
-                  style={{ borderRadius: 12 }}
+                  style={{ borderRadius: 12, flexShrink: 0 }}
                 >
-                  💬 Ảnh thực tế CDLF 16-12
+                  Ảnh thực tế CDLF 16-12
                 </button>
                 <button
                   className="btn xs"
                   onClick={() => handleSendMessage('Tư vấn giúp anh 1 con bơm chìm nước thải Q=15m3/h H=20m')}
-                  style={{ borderRadius: 12 }}
+                  style={{ borderRadius: 12, flexShrink: 0 }}
                 >
-                  💬 Bơm chìm Q=15 H=20
+                  Bơm chìm Q=15 H=20
                 </button>
                 <button
                   className="btn xs"
                   onClick={() => handleSendMessage('Tư vấn cụm bơm tăng áp biến tần cho biệt thự hoặc tòa nhà mini')}
-                  style={{ borderRadius: 12 }}
+                  style={{ borderRadius: 12, flexShrink: 0 }}
                 >
-                  💬 Bơm tăng áp biến tần
+                  Bơm tăng áp biến tần
                 </button>
               </div>
 
@@ -2359,8 +2496,7 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
-                    padding: '6px 4px',
-                    fontSize: 16,
+                    padding: '6px 6px',
                     color: 'var(--text2)',
                     display: 'flex',
                     alignItems: 'center',
@@ -2370,7 +2506,7 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
                   }}
                   title="Đính kèm một hoặc nhiều ảnh vào câu hỏi"
                 >
-                  📷
+                  <Camera size={18} />
                 </button>
 
                 {/* Input Textarea - Hỗ trợ xuống dòng Shift + Enter */}
@@ -2389,13 +2525,13 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
                       handleSendMessage()
                     }
                   }}
-                  placeholder="Nhập thông số (Q, H...), câu hỏi kỹ thuật hoặc dán ảnh (Ctrl+V)... [Shift+Enter để xuống dòng]"
+                  placeholder={isMobile ? 'Nhập thông số (Q, H...) hoặc câu hỏi...' : 'Nhập thông số (Q, H...), câu hỏi kỹ thuật hoặc dán ảnh (Ctrl+V)... [Shift+Enter để xuống dòng]'}
                   style={{
                     flex: 1,
                     background: 'transparent',
                     border: 'none',
                     outline: 'none',
-                    fontSize: 13,
+                    fontSize: isMobile ? 15 : 13,
                     color: 'var(--text)',
                     fontFamily: 'inherit',
                     resize: 'none',
@@ -2435,6 +2571,7 @@ CHỈ trả về các dòng dữ liệu máy bơm, không thêm lời chào, kh�
             </div>
           </div>
         </main>
+        )}
       </div>
 
       {/* ── LIGHTBOX ZOOM MODAL ── */}

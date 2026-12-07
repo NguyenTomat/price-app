@@ -3,6 +3,16 @@ import { logout } from '../firebase/firebase'
 import { useAuth } from '../hooks/useAuth'
 import { useTheme } from '../hooks/useTheme'
 import UserAvatar from './UserAvatar'
+import {
+  LayoutDashboard,
+  Compass,
+  Wallet,
+  ShoppingCart,
+  Package,
+  MoreHorizontal,
+  Menu,
+  Search,
+} from './LucideIcons'
 
 const Icon = ({ d, size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -11,11 +21,11 @@ const Icon = ({ d, size = 16 }) => (
 )
 
 const BOTTOM_NAV = [
-  { key: 'dashboard', label: 'Trang chủ', icon: '📊' },
-  { key: 'ai-solver', label: 'Giải toán', icon: '📐' },
-  { key: 'my-prices', label: 'Giá', icon: '💰' },
-  { key: 'orders', label: 'Đơn', icon: '🛒' },
-  { key: 'inventory', label: 'Kho', icon: '📦' },
+  { key: 'dashboard', label: 'Trang chủ', Icon: LayoutDashboard },
+  { key: 'ai-solver', label: 'Giải toán', Icon: Compass },
+  { key: 'my-prices', label: 'Giá', Icon: Wallet },
+  { key: 'orders', label: 'Đơn', Icon: ShoppingCart },
+  { key: 'inventory', label: 'Kho', Icon: Package },
 ]
 
 export default function Layout({ page, setPage, children, onSpotlight, pendingWebOrdersCount = 0 }) {
@@ -217,14 +227,14 @@ export default function Layout({ page, setPage, children, onSpotlight, pendingWe
         {isMobile && (
           <header className="mobile-topbar">
             <button type="button" className="mobile-icon-btn" onClick={() => setMenuOpen(true)} aria-label="Mở menu">
-              ☰
+              <Menu size={20} strokeWidth={2} />
             </button>
             <div className="mobile-topbar-title">
               <img src="./icons/icon-192.png" alt="" className="mobile-topbar-logo" />
               <span>{currentPage?.label || 'Bảng Giá T&T'}</span>
             </div>
             <button type="button" className="mobile-icon-btn" onClick={() => onSpotlight?.()} aria-label="Tìm kiếm">
-              🔍
+              <Search size={19} strokeWidth={2} />
             </button>
           </header>
         )}
@@ -235,23 +245,26 @@ export default function Layout({ page, setPage, children, onSpotlight, pendingWe
 
         {isMobile && (
           <nav className="mobile-bottom-nav">
-            {BOTTOM_NAV.map(item => (
-              <button
-                key={item.key}
-                type="button"
-                className={`mobile-nav-item ${page === item.key ? 'active' : ''}`}
-                onClick={() => goTo(item.key)}
-              >
-                <span className="mobile-nav-icon">{item.icon}</span>
-                <span className="mobile-nav-label">{item.label}</span>
-              </button>
-            ))}
+            {BOTTOM_NAV.map(item => {
+              const NavIcon = item.Icon
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  className={`mobile-nav-item ${page === item.key ? 'active' : ''}`}
+                  onClick={() => goTo(item.key)}
+                >
+                  <span className="mobile-nav-icon"><NavIcon size={19} strokeWidth={1.9} /></span>
+                  <span className="mobile-nav-label">{item.label}</span>
+                </button>
+              )
+            })}
             <button
               type="button"
               className={`mobile-nav-item ${menuOpen ? 'active' : ''}`}
               onClick={() => setMenuOpen(true)}
             >
-              <span className="mobile-nav-icon">⋯</span>
+              <span className="mobile-nav-icon"><MoreHorizontal size={19} strokeWidth={1.9} /></span>
               <span className="mobile-nav-label">Thêm</span>
             </button>
           </nav>

@@ -486,9 +486,9 @@ export const mergeCatalogData = (baseProducts, liveProducts) => {
 export const getWebCatalogProducts = async () => {
   let baseProducts = []
 
-  // 1. Tải dữ liệu siêu tốc từ /web_catalog.json (CDN Hosting tĩnh, chỉ ~250KB tải trong 30ms)
+  // 1. Tải dữ liệu siêu tốc từ /web_catalog.json (CDN Hosting tĩnh, cho phép cache trình duyệt/SW)
   try {
-    const res = await fetch('/web_catalog.json', { cache: 'no-cache' })
+    const res = await fetch('/web_catalog.json', { cache: 'default' })
     if (res.ok) {
       const data = await res.json()
       if (Array.isArray(data) && data.length > 0) {
@@ -552,7 +552,7 @@ export const subscribeWebCatalogProducts = (cb) => {
     }
   }
 
-  fetch('/web_catalog.json', { cache: 'no-cache' })
+  fetch('/web_catalog.json', { cache: 'default' })
     .then(r => r.ok ? r.json() : [])
     .then(data => {
       if (Array.isArray(data) && data.length > 0) {
@@ -1455,12 +1455,14 @@ export const getClientDeviceAndSource = () => {
   let utmSource = ''
   let utmMedium = ''
   let utmCampaign = ''
+  let utmTerm = ''
   let gclid = false
   try {
     const urlParams = new URLSearchParams(window.location.search)
     utmSource = urlParams.get('utm_source') || ''
     utmMedium = urlParams.get('utm_medium') || ''
     utmCampaign = urlParams.get('utm_campaign') || ''
+    utmTerm = urlParams.get('utm_term') || urlParams.get('kw') || ''
     gclid = Boolean(urlParams.get('gclid'))
 
     if (gclid || utmSource.toLowerCase().includes('google') || utmMedium.toLowerCase().includes('cpc')) {
@@ -1504,6 +1506,7 @@ export const getClientDeviceAndSource = () => {
     utmSource,
     utmMedium,
     utmCampaign,
+    utmTerm,
     gclid,
     visitorId,
     sessionId,
@@ -1527,7 +1530,20 @@ export const logWebAnalyticsEvent = async ({ type = 'page_view', path = '/', tit
       ...(type === 'zalo_click' ? { zaloClicks: increment(1) } : {}),
       ...(type === 'call_click' ? { callClicks: increment(1) } : {}),
       ...(type === 'product_view' ? { productViews: increment(1) } : {}),
-      ...(type === 'order_created' ? { orderCount: increment(1) } : {})
+      ...(type === 'order_created' ? { orderCount: increment(1) } : {}),
+      ...(type === 'search' ? { searchCount: increment(1) } : {}),
+      ...(clientInfo.source === 'Google Ads' ? { adsViews: increment(1) } : {}),
+      ...(clientInfo.source === 'Google Ads' && (type === 'zalo_click' || type === 'call_click' || type === 'order_created') ? { adsConversions: increment(1) } : {})
+    }
+
+    const rawKw = (meta.keyword || clientInfo.utmTerm || '').trim()
+    if (rawKw && rawKw.length >= 2) {
+      const kwKey = sanitizeFirestoreId(rawKw.toLowerCase())
+      dailyUpdate[`topKeywords.${kwKey}.keyword`] = rawKw
+      dailyUpdate[`topKeywords.${kwKey}.count`] = increment(1)
+      if (clientInfo.source === 'Google Ads') {
+        dailyUpdate[`topKeywords.${kwKey}.adsCount`] = increment(1)
+      }
     }
 
     if (geoInfo?.city) {
@@ -1568,6 +1584,7 @@ export const logWebAnalyticsEvent = async ({ type = 'page_view', path = '/', tit
       utmSource: clientInfo.utmSource || '',
       utmMedium: clientInfo.utmMedium || '',
       utmCampaign: clientInfo.utmCampaign || '',
+      utmTerm: clientInfo.utmTerm || '',
       gclid: clientInfo.gclid || false,
       visitorId: clientInfo.visitorId || '',
       sessionId: clientInfo.sessionId || '',
@@ -1623,6 +1640,23 @@ export const subscribeWebAnalyticsLogs = (onUpdate, maxLogs = 50) => {
     console.error('Lỗi subscribeWebAnalyticsLogs:', err)
     return () => {}
   }
+}
+
+// ── GOOGLE ADS & KEYWORD CONFIG (web_settings/google_ads) ────────────────────
+export const getWebAdsConfig = async () => {
+  try {
+    const snap = await getDoc(doc(db, 'web_settings', 'google_ads'))
+    return snap.exists() ? snap.data() : null
+  } catch (err) {
+    console.warn('Lỗi đọc cấu hình Google Ads:', err)
+    return null
+  }
+}
+
+export const saveWebAdsConfig = async (config) => {
+  const payload = { ...config, updatedAt: Date.now() }
+  await setDoc(doc(db, 'web_settings', 'google_ads'), payload, { merge: true })
+  return payload
 }
 
 // ── WEB LEADS CAPTURE & CRM ──────────────────────────────────────────────────

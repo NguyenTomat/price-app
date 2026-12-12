@@ -113,7 +113,7 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-const APP_HASH_PREFIXES = ['#app', '#login', '#dashboard', '#prices', '#orders', '#cost', '#inventory', '#admin', '#bus', '#revenue', '#manage', '#technical-dossiers']
+const APP_HASH_PREFIXES = ['#app', '#login', '#dashboard', '#prices', '#orders', '#cost', '#inventory', '#admin', '#bus', '#revenue', '#manage', '#web-manage', '#technical-dossiers', '#pump-labels', '#ai-solver', '#lists', '#my-prices', '#catalog', '#account']
 const WEB_HASH_PREFIXES = [
   '#web', '#products', '#applications', '#brands', '#about', '#contact', '#policy', '#intro',
   '#san-pham', '#product', '#dong', '#danh-muc', '#category', '#cat', '#ung-dung', '#thuong-hieu', '#gioi-thieu', '#lien-he', '#chinh-sach'
@@ -122,14 +122,16 @@ const WEB_HASH_PREFIXES = [
 function isWebRoute(hash) {
   const hostname = typeof window !== 'undefined' ? window.location.hostname : ''
   const isCustomWebDomain = hostname.includes('maybomtandt.com.vn')
+  const isAppExplicit = APP_HASH_PREFIXES.some(prefix => hash === prefix || hash.startsWith(prefix + '/') || hash.startsWith(prefix + '?'))
+
+  if (isAppExplicit) return false
 
   if (isCustomWebDomain) {
-    // Trên tên miền maybomtandt.com.vn: Mặc định vào Website, trừ khi có hash #app
-    const isAppExplicit = APP_HASH_PREFIXES.some(prefix => hash.startsWith(prefix))
-    return !isAppExplicit
+    // Trên tên miền maybomtandt.com.vn: Mặc định vào Website, trừ khi có hash #app / #web-manage...
+    return true
   } else {
-    // Trên app điện thoại / bang-gia-tandt.web.app: Mặc định vào App Bảng Giá, trừ khi có hash #web
-    const isWebExplicit = WEB_HASH_PREFIXES.some(prefix => hash.startsWith(prefix))
+    // Trên app điện thoại / bang-gia-tandt.web.app / localhost: Mặc định vào App Bảng Giá, trừ khi có hash #web
+    const isWebExplicit = WEB_HASH_PREFIXES.some(prefix => hash === prefix || hash.startsWith(prefix + '/') || hash.startsWith(prefix + '?'))
     return isWebExplicit
   }
 }

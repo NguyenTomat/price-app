@@ -266,6 +266,8 @@ function ProductImage({ src, alt, style = {}, className = '', fallbackTitle = ''
     setError(false)
     if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
       setLoaded(true)
+    } else {
+      setLoaded(false)
     }
   }, [src])
 
@@ -349,6 +351,7 @@ function ProductImage({ src, alt, style = {}, className = '', fallbackTitle = ''
         src={cleanSrc}
         alt={alt || 'Máy bơm T&T'}
         loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
         onLoad={() => setLoaded(true)}
         onError={() => setError(true)}
@@ -360,6 +363,8 @@ function ProductImage({ src, alt, style = {}, className = '', fallbackTitle = ''
           display: 'block',
           position: 'relative',
           zIndex: 2,
+          opacity: loaded ? 1 : 0,
+          transition: 'opacity 0.2s ease',
           ...style
         }}
       />
@@ -401,6 +406,21 @@ function CategoryProductSlider({ catName, catProducts, renderProductCard, onSele
     }
     return chunks
   }, [catProducts, itemsPerPage])
+
+  // Preload next slide images quietly for instant swipe
+  useEffect(() => {
+    if (!pages || pages.length <= 1) return
+    const nextChunk = pages[(currentPage + 1) % pages.length] || []
+    nextChunk.forEach((p) => {
+      const raw = p?.webImages?.[0] || p?.images?.[0] || p?.image
+      if (raw && typeof raw === 'string' && !raw.startsWith('data:')) {
+        const src = raw.startsWith('./') ? '/' + raw.slice(2) : raw.startsWith('product_images/') ? '/' + raw : raw
+        const img = new Image()
+        img.decoding = 'async'
+        img.src = src
+      }
+    })
+  }, [currentPage, pages])
 
   // Touch Swipe Handlers for mobile & tablet
   const handleTouchStart = (e) => {
@@ -770,10 +790,10 @@ function CartCheckoutForm({ isSubmitting, onSubmit }) {
 export default function WebCatalog() {
   const [products, setProducts] = useState(() => {
     try {
-      ['tt_web_products_cache_v1', 'tt_web_products_cache_v2', 'tt_web_products_cache_v3', 'tt_web_products_cache_v4'].forEach(k => {
+      ['tt_web_products_cache_v1', 'tt_web_products_cache_v2', 'tt_web_products_cache_v3', 'tt_web_products_cache_v4', 'tt_web_products_cache_v10'].forEach(k => {
         try { localStorage.removeItem(k); } catch {}
       })
-      const cached = localStorage.getItem('tt_web_products_cache_v10')
+      const cached = localStorage.getItem('tt_web_products_cache_v11')
       if (cached) {
         const parsed = JSON.parse(cached)
         if (Array.isArray(parsed) && parsed.length > 0) return parsed
@@ -783,7 +803,7 @@ export default function WebCatalog() {
   })
   const [loading, setLoading] = useState(() => {
     try {
-      const cached = localStorage.getItem('tt_web_products_cache_v10')
+      const cached = localStorage.getItem('tt_web_products_cache_v11')
       if (cached) {
         const parsed = JSON.parse(cached)
         if (Array.isArray(parsed) && parsed.length > 0) return false
@@ -791,6 +811,7 @@ export default function WebCatalog() {
     } catch {}
     return true
   })
+  const [catalogVisibleCount, setCatalogVisibleCount] = useState(24)
   const [activeBrand, setActiveBrand] = useState('ALL')
   const [sortType, setSortType] = useState('price-asc')
   const [homeFeaturedTab, setHomeFeaturedTab] = useState('ALL')
@@ -839,6 +860,10 @@ export default function WebCatalog() {
   const [categoryNavType, setCategoryNavType] = useState('pump') // 'pump' | 'accessory'
   const [filterProductType, setFilterProductType] = useState('ALL') // 'ALL' | 'pump' | 'accessory'
   const [activeTab, setActiveTab] = useState('home')
+
+  useEffect(() => {
+    setCatalogVisibleCount(24)
+  }, [selectedCategory, activeBrand, debouncedSearchTerm, sortType])
   const [dbCategories, setDbCategories] = useState(() => {
     try {
       const saved = localStorage.getItem('tt_web_categories_cache')
@@ -1591,8 +1616,8 @@ export default function WebCatalog() {
         </div>
 
         <div className="product-card-content">
-          <span className="product-card-brand" style={{ fontSize: 10.5, fontWeight: 800, color: '#0878D9', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'normal', wordBreak: 'break-word', lineHeight: 1.3, minHeight: 28, display: '-webkit-box', WebkitLineClamp: 2, lineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', marginBottom: 2 }} title={`${p.group || 'MÁY BƠM'} · ${p.webBrand || 'UPTI PUMP'}`}>
-            {p.group || 'MÁY BƠM'} · {p.webBrand || 'UPTI PUMP'}
+          <span className="product-card-brand" style={{ fontSize: 10.5, fontWeight: 800, color: '#0878D9', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'normal', wordBreak: 'break-word', lineHeight: 1.3, minHeight: 28, display: '-webkit-box', WebkitLineClamp: 2, lineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', marginBottom: 2 }} title={`${p.group || 'MÁY BƠM'} · ${getProductBrandsDisplay(p)}`}>
+            {p.group || 'MÁY BƠM'} · {getProductBrandsDisplay(p)}
           </span>
 
           <h4 className="product-card-title" onClick={() => navigateToProduct(p.id)} style={{ fontSize: 14.5, fontWeight: 700, color: '#071A2F', margin: '4px 0 2px', lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, lineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: 38, cursor: 'pointer' }} title={p.name}>
@@ -2217,12 +2242,11 @@ export default function WebCatalog() {
       }
     } catch (e) {}
 
-    // 1. Tải nhanh dữ liệu khởi tạo
-    fetchAndCache()
-
-    // 2. Lắng nghe cập nhật thời gian thực (đổi ảnh/sửa thông tin từ admin là lập tức ăn ngay mà không cần reload)
+    // 1. Lắng nghe cập nhật thời gian thực từ /web_catalog.json + web_product_overrides (tránh fetch trùng lặp)
+    let receivedLive = false
     const unsub = subscribeWebCatalogProducts((liveData) => {
       if (Array.isArray(liveData) && liveData.length > 0) {
+        receivedLive = true
         const activeLive = liveData.filter(p => p && p.showOnWeb !== false)
         setProducts(activeLive)
         setLoading(false)
@@ -2246,11 +2270,20 @@ export default function WebCatalog() {
             webImages: (p.webImages || []).filter(img => typeof img === 'string' && !img.startsWith('data:')).slice(0, 2)
           }))
           localStorage.setItem(CACHE_KEY, JSON.stringify(lightLive))
+          localStorage.setItem(CACHE_TIME_KEY, Date.now().toString())
         } catch {}
       }
     })
 
+    // Fallback an toàn nếu sau 3.5s stream chưa trả dữ liệu
+    const fallbackTimer = setTimeout(() => {
+      if (!receivedLive) {
+        fetchAndCache()
+      }
+    }, 3500)
+
     return () => {
+      clearTimeout(fallbackTimer)
       if (typeof unsub === 'function') unsub()
     }
   }, [])
@@ -2320,6 +2353,21 @@ export default function WebCatalog() {
       }
     })
   }, [detailProductId, currentProduct?.id])
+
+  // Track keyword searches for Google Ads & SEO analytics
+  useEffect(() => {
+    const q = (debouncedSearchTerm || '').trim()
+    if (q.length < 2) return
+    const timer = setTimeout(() => {
+      logWebAnalyticsEvent({
+        type: 'search',
+        path: '#search',
+        title: `Tìm: ${q}`,
+        meta: { keyword: q }
+      }).catch(() => {})
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [debouncedSearchTerm])
 
   // When a product detail is opened, fetch full product specs and images in background or fetch directly if missing
   useEffect(() => {
@@ -3648,6 +3696,11 @@ export default function WebCatalog() {
           }
         }
 
+        @keyframes shimmer {
+          0% { background-position: 200% 0; }
+          100% { background-position: -200% 0; }
+        }
+
         @keyframes beaconRipple {
           0% { transform: scale(0.8); opacity: 1; }
           100% { transform: scale(2.8); opacity: 0; }
@@ -4123,7 +4176,7 @@ export default function WebCatalog() {
               if (name.includes('hỏa tiễn') || name.includes('giếng khoan') || name.includes('4sl')) {
                 return [
                   { icon: <Droplets size={13} color="#0369A1" strokeWidth={2.5} />, label: 'Hmax 285m · Đẩy Siêu Cao' },
-                  { icon: <Sparkles size={13} color="#0369A1" strokeWidth={2.5} />, label: 'Thân Inox 304 Chống Rỉ' }
+                  { icon: <ShieldCheck size={13} color="#0369A1" strokeWidth={2.5} />, label: 'Thân Inox 304 Chống Rỉ' }
                 ];
               }
               if (name.includes('nước thải') || name.includes('bùn') || name.includes('hố móng')) {
@@ -6314,8 +6367,29 @@ export default function WebCatalog() {
                     </div>
  
                     <div className="catalog-grid">
-                      {processedProducts.map(p => renderProductCard(p))}
+                      {processedProducts.slice(0, catalogVisibleCount).map(p => renderProductCard(p))}
                     </div>
+                    {processedProducts.length > catalogVisibleCount && (
+                      <div style={{ textAlign: 'center', marginTop: 22 }}>
+                        <button
+                          type="button"
+                          onClick={() => setCatalogVisibleCount(c => c + 24)}
+                          style={{
+                            padding: '10px 26px',
+                            borderRadius: 10,
+                            border: '1px solid #0878D9',
+                            background: '#FFFFFF',
+                            color: '#0878D9',
+                            fontWeight: 800,
+                            fontSize: 13,
+                            cursor: 'pointer',
+                            boxShadow: '0 2px 8px rgba(8, 120, 217, 0.1)'
+                          }}
+                        >
+                          Xem thêm {Math.min(24, processedProducts.length - catalogVisibleCount)} sản phẩm ({catalogVisibleCount}/{processedProducts.length})
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                 ) : (

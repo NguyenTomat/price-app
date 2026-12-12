@@ -1,15 +1,22 @@
-/** Chuyển data URL / URL ảnh → PNG blob (clipboard cần PNG) */
+/** Chuyển data URL / URL ảnh → PNG blob (clipboard cần PNG, tự nâng độ phân giải ảnh nhỏ để Zalo không nén mờ) */
 export function srcToPngBlob(src) {
   return new Promise((resolve, reject) => {
     const img = new Image()
     img.crossOrigin = 'anonymous'
     img.onload = () => {
+      const natW = img.naturalWidth || img.width
+      const natH = img.naturalHeight || img.height
+      // Nếu ảnh nhỏ (< 1080px), nhân tỷ lệ nét cao để khi dán vào Zalo không bị nén mờ
+      const maxSide = Math.max(natW, natH)
+      const upscale = maxSide > 0 && maxSide < 1080 ? Math.min(2, 1080 / maxSide) : 1
       const canvas = document.createElement('canvas')
-      canvas.width = img.naturalWidth || img.width
-      canvas.height = img.naturalHeight || img.height
+      canvas.width = Math.round(natW * upscale)
+      canvas.height = Math.round(natH * upscale)
       const ctx = canvas.getContext('2d')
       if (!ctx) { reject(new Error('canvas')); return }
-      ctx.drawImage(img, 0, 0)
+      ctx.imageSmoothingEnabled = true
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
       canvas.toBlob(
         blob => (blob ? resolve(blob) : reject(new Error('toBlob'))),
         'image/png'
@@ -96,9 +103,18 @@ export async function copyImageToClipboard(src) {
   }
 }
 
-/** Mobile: chia sẻ / lưu khi clipboard không hỗ trợ ảnh */
+/** Mobile: chia sẻ file PNG gốc qua Share Sheet (gửi Zalo giữ nguyên nét HD) */
 export async function shareImageFile(src, filename = 'san-pham.png') {
   const blob = await srcToPngBlob(src)
+  const file = new File([blob], filename, { type: 'image/png' })
+  if (navigator.share && navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file] })
+    return true
+  }
+  return false
+}
+
+export async function shareBlobToZalo(blob, filename = 'anh-net-hd.png') {
   const file = new File([blob], filename, { type: 'image/png' })
   if (navigator.share && navigator.canShare?.({ files: [file] })) {
     await navigator.share({ files: [file] })

@@ -3,7 +3,7 @@ import { getAllProductsFlat } from '../firebase/firebase'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../components/Toast'
 import UserAvatar from '../components/UserAvatar'
-import { copyImageToClipboard, downloadImage } from '../utils/imageClipboard'
+import { copyImageToClipboard, downloadImage, shareImageFile, isMobileDevice } from '../utils/imageClipboard'
 import {
   Camera,
   Lightbulb,
@@ -262,6 +262,15 @@ export default function AiSolverPage({ setPage }) {
       return
     }
     try {
+      if (isMobileDevice()) {
+        const shared = await shareImageFile(src, 'may-bom-tandt.png').catch(() => false)
+        if (shared) {
+          setCopiedImgKey(key)
+          toast('📤 Đã mở chia sẻ ảnh nét HD sang Zalo!', 'success')
+          setTimeout(() => setCopiedImgKey(null), 2500)
+          return
+        }
+      }
       await copyImageToClipboard(src)
       setCopiedImgKey(key)
       toast('✅ Đã copy ảnh! Bạn chỉ cần nhấn Ctrl + V vào Zalo để gửi cho khách', 'success')

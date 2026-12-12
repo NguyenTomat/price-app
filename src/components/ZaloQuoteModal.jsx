@@ -144,7 +144,7 @@ export default function ZaloQuoteModal({ isOpen, onClose, initialData = {} }) {
     const totalWidth = 740
 
     return await html2canvas(card, {
-      scale: 2,
+      scale: 3,
       useCORS: true,
       backgroundColor: '#ffffff',
       logging: false,
@@ -177,16 +177,26 @@ export default function ZaloQuoteModal({ isOpen, onClose, initialData = {} }) {
       if (!canvas) throw new Error('Không tìm thấy thẻ báo giá')
 
       canvas.toBlob(async (blob) => {
+        const isMob = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth <= 768
         try {
+          if (isMob && navigator.share) {
+            const file = new File([blob], `Bao-Gia-Zalo-${Date.now()}.png`, { type: 'image/png' })
+            if (navigator.canShare?.({ files: [file] })) {
+              await navigator.share({ files: [file] })
+              showToast('Đã mở chia sẻ ảnh nét HD sang Zalo!')
+              setIsExporting(false)
+              return
+            }
+          }
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
-          showToast('Đã copy ảnh đầy đủ! Mở Zalo bấm Ctrl + V là gửi được ngay.')
+          showToast('Đã copy ảnh sắc nét 3x! Mở Zalo bấm Ctrl + V là gửi được ngay.')
         } catch (clipErr) {
           console.warn('Clipboard write fallback:', clipErr)
           const link = document.createElement('a')
           link.download = `Bao-Gia-Zalo-${Date.now()}.png`
           link.href = canvas.toDataURL('image/png')
           link.click()
-          showToast('Đã tự động tải file ảnh về máy cho bạn!')
+          showToast('Đã tải ảnh PNG nét cao về máy để bạn gửi Zalo (chọn chế độ HD)!')
         }
         setIsExporting(false)
       }, 'image/png')

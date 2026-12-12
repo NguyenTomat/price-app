@@ -2085,13 +2085,30 @@ export default function PumpLabelPage() {
     try {
       const canvas = await captureActiveSheetCanvas()
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
-      if (!blob || !navigator.clipboard?.write) {
-        throw new Error('Trình duyệt không hỗ trợ copy ảnh trực tiếp, hãy dùng nút Tải PNG!')
+      if (!blob) throw new Error('Không tạo được ảnh PNG!')
+      const isMob = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth <= 860
+      if (isMob && navigator.share) {
+        const file = new File([blob], `Tem-A4-${Date.now()}.png`, { type: 'image/png' })
+        if (navigator.canShare?.({ files: [file] })) {
+          await navigator.share({ files: [file] })
+          toast('📤 Đã mở chia sẻ ảnh nét HD sang Zalo!', 'success')
+          return
+        }
+      }
+      if (!navigator.clipboard?.write) {
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `Tem-A4-${Date.now()}.png`
+        a.click()
+        URL.revokeObjectURL(url)
+        toast('🖼️ Đã tải ảnh PNG nét cao về máy để gửi Zalo!', 'success')
+        return
       }
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
       toast('📋 Đã copy ảnh tờ A4! Mở Zalo Ctrl+V gửi luôn!', 'success')
     } catch (err) {
-      toast(err.message, 'error')
+      if (err?.name !== 'AbortError') toast(err.message, 'error')
     } finally {
       setExporting(false)
     }
